@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { authInterceptor } from '../../../app/features/auth/auth.interceptor';
+import { API_BASE_URL } from '../../../app/core/api-endpoints';
 
 describe('authInterceptor', () => {
   let client: HttpClient;
@@ -25,8 +26,9 @@ describe('authInterceptor', () => {
   it('adds the current Bearer token while preserving the request body and custom headers', () => {
     localStorage.setItem('token', 'current-session');
     const payload = { name: 'Test takımı' };
-    client.post('/api/teams', payload, { headers: { 'X-Test': 'preserve' } }).subscribe();
-    const request = http.expectOne({ method: 'POST', url: '/api/teams' });
+    const url = `${API_BASE_URL}/teams`;
+    client.post(url, payload, { headers: { 'X-Test': 'preserve' } }).subscribe();
+    const request = http.expectOne({ method: 'POST', url });
     expect(request.request.headers.get('Authorization')).toBe('Bearer current-session');
     expect(request.request.headers.get('X-Test')).toBe('preserve');
     expect(request.request.body).toEqual(payload);
@@ -34,9 +36,19 @@ describe('authInterceptor', () => {
   });
 
   it('sends requests without an authorization header after logout', () => {
-    client.get('/api/tasks').subscribe();
-    const request = http.expectOne('/api/tasks');
+    const url = `${API_BASE_URL}/tasks`;
+    client.get(url).subscribe();
+    const request = http.expectOne(url);
     expect(request.request.headers.has('Authorization')).toBe(false);
     request.flush([]);
+  });
+
+  it.each(['https://example.test/api/tasks', `${API_BASE_URL}-other/tasks`,
+    `${API_BASE_URL}/../other`, '/api/tasks'])('does not send the session to %s', url => {
+    localStorage.setItem('token', 'current-session');
+    client.get(url).subscribe();
+    const request = http.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
   });
 });
