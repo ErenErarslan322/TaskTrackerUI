@@ -4,6 +4,7 @@ import { TasksComponent } from './features/tasks/tasks.component';
 import { MessagesComponent } from './features/messages/messages.component';
 import { MembersComponent } from './features/teams/members.component';
 import { SettingsComponent } from './features/settings/settings.component';
+import { HelpComponent } from './features/help/help.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'tasks', pathMatch: 'full' },
@@ -12,5 +13,6 @@ export const routes: Routes = [
   { path: 'messages', component: MessagesComponent },
   { path: 'members', component: MembersComponent },
   { path: 'settings', component: SettingsComponent },
+  { path: 'help', component: HelpComponent },
   { path: '**', redirectTo: 'tasks' }
 ];

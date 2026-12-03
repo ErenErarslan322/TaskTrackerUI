@@ -46,7 +46,9 @@ import { SignalrService } from '../core/realtime/signalr.service';
       </div>
 
       <div class="sidebar-bottom">
-        <a href="javascript:void(0)" class="nav-item"><span class="icon">ⓘ</span> Yardım & Bilgi</a>
+        <a routerLink="/help" routerLinkActive="active" class="nav-item">
+          <span class="icon">ⓘ</span> Yardım & Bilgi
+        </a>
         <a href="javascript:void(0)" (click)="logoutClick.emit()" class="nav-item text-danger">
           <span class="icon">⎋</span> Çıkış Yap
         </a>
