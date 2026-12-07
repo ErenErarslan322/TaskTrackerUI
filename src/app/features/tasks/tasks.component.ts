@@ -1,4 +1,4 @@
-import { Component, signal, computed, linkedSignal } from '@angular/core';
+import { Component, ElementRef, ViewChild, signal, computed, linkedSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from './task.service';
@@ -25,6 +25,8 @@ interface CalendarDay {
   templateUrl: './tasks.component.html'
 })
 export class TasksComponent {
+  @ViewChild('taskDialog') private taskDialog?: ElementRef<HTMLDialogElement>;
+
   viewMode = signal<'board' | 'calendar'>('board');
   currentMonth = signal<Date>(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
@@ -123,7 +125,20 @@ export class TasksComponent {
     this.taskService.setScope(scope);
   }
 
+  openTaskDialog() {
+    this.taskDialog?.nativeElement.showModal();
+  }
+
+  closeTaskDialog() {
+    this.taskDialog?.nativeElement.close?.();
+  }
+
+  onTaskDialogClick(event: MouseEvent) {
+    if (event.target === this.taskDialog?.nativeElement) this.closeTaskDialog();
+  }
+
   addTask() {
+    if (!this.newTaskTitle.trim()) return;
     const assignee = this.newTaskAssignee();
     if (!this.canAssignTasks() ||
         (this.activeTeam() && !this.assignableMembers().some(member => member.name === assignee))) {
@@ -146,6 +161,7 @@ export class TasksComponent {
     this.newTaskDescription = '';
     this.newTaskPriority = 2;
     this.newTaskDueDate = '';
+    this.closeTaskDialog();
   }
 
   canDeleteTask(task: TaskItem): boolean {

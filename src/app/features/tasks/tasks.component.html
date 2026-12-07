@@ -62,22 +62,8 @@
     </div>
 
     <!-- KİŞİSELDE HERKES, TAKIMDA SADECE KURUCU/YÖNETİCİ GÖREV ATAYABİLİR -->
-    <div *ngIf="canAssignTasks() && (!activeTeam() || assignableMembers().length > 0)" class="add-task-container" style="flex-wrap: wrap;">
-      <input type="text" [(ngModel)]="newTaskTitle" (keyup.enter)="addTask()" placeholder="Yeni görev başlığı..." class="input-field-small" />
-      <textarea [(ngModel)]="newTaskDescription" placeholder="Kısa açıklama (1-2 cümle)..." maxlength="240" rows="2" class="input-field-small task-description-input"></textarea>
-      <input type="date" [(ngModel)]="newTaskDueDate" [min]="todayDate" class="input-field-small" title="Son Teslim Tarihi" />
-
-      <!-- TAKIM SEÇİLİYSE KİME ATANACAK SEÇİMİ -->
-      <select *ngIf="activeTeam()" [ngModel]="newTaskAssignee()" (ngModelChange)="newTaskAssignee.set($event)" class="input-field-small select-small" title="Görev Atanacak Üye">
-        <option *ngFor="let m of assignableMembers()" [value]="m.name">👤 {{ m.name }}</option>
-      </select>
-
-      <select [(ngModel)]="newTaskPriority" class="input-field-small select-small">
-        <option [ngValue]="1">Düşük</option>
-        <option [ngValue]="2">Orta</option>
-        <option [ngValue]="3">Yüksek</option>
-      </select>
-      <button (click)="addTask()" class="btn-primary btn-small">+ {{ activeTeam() ? 'Ata' : 'Ekle' }}</button>
+    <div *ngIf="canAssignTasks() && (!activeTeam() || assignableMembers().length > 0)" class="add-task-container">
+      <button type="button" (click)="openTaskDialog()" class="btn-primary btn-small">Görev Ekle</button>
     </div>
 
     <div *ngIf="!canAssignTasks()" style="font-size: 13px; color: var(--text-muted); font-style: italic;">
@@ -92,6 +78,55 @@
     Aramanıza uyan görev bulunamadı.
   </div>
 </div>
+
+<dialog #taskDialog class="task-dialog" (click)="onTaskDialogClick($event)" aria-labelledby="task-dialog-title">
+  <form (ngSubmit)="addTask()" class="task-dialog-form">
+    <div class="task-dialog-header">
+      <div>
+        <h2 id="task-dialog-title">{{ activeTeam() ? 'Takıma Görev Ekle' : 'Kişisel Görev Ekle' }}</h2>
+        <p>Görev ayrıntılarını doldur.</p>
+      </div>
+      <button type="button" class="task-dialog-close" (click)="closeTaskDialog()" aria-label="Pencereyi kapat">×</button>
+    </div>
+
+    <label class="task-dialog-field">
+      <span>Görev başlığı</span>
+      <input type="text" name="title" [(ngModel)]="newTaskTitle" placeholder="Görev başlığı..." maxlength="120" required autofocus />
+    </label>
+
+    <label class="task-dialog-field">
+      <span>Açıklama <small>İsteğe bağlı</small></span>
+      <textarea name="description" [(ngModel)]="newTaskDescription" placeholder="Kısa açıklama (1-2 cümle)..." maxlength="240" rows="3"></textarea>
+    </label>
+
+    <div class="task-dialog-row">
+      <label class="task-dialog-field">
+        <span>Son teslim tarihi <small>İsteğe bağlı</small></span>
+        <input type="date" name="dueDate" [(ngModel)]="newTaskDueDate" [min]="todayDate" />
+      </label>
+      <label class="task-dialog-field">
+        <span>Öncelik</span>
+        <select name="priority" [(ngModel)]="newTaskPriority">
+          <option [ngValue]="1">Düşük</option>
+          <option [ngValue]="2">Orta</option>
+          <option [ngValue]="3">Yüksek</option>
+        </select>
+      </label>
+    </div>
+
+    <label *ngIf="activeTeam()" class="task-dialog-field">
+      <span>Atanacak üye</span>
+      <select name="assignee" [ngModel]="newTaskAssignee()" (ngModelChange)="newTaskAssignee.set($event)" title="Görev Atanacak Üye">
+        <option *ngFor="let member of assignableMembers()" [value]="member.name">{{ member.name }}</option>
+      </select>
+    </label>
+
+    <div class="task-dialog-actions">
+      <button type="button" class="filter-btn" (click)="closeTaskDialog()">Vazgeç</button>
+      <button type="submit" class="btn-primary btn-small">Görev Ekle</button>
+    </div>
+  </form>
+</dialog>
 
 @if (taskService.undoableDeletions().length) {
   <div class="task-undo-stack">

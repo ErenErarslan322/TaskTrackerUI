@@ -97,6 +97,18 @@ describe('TasksComponent', () => {
     expect(page.newTaskDueDate).toBe('');
   });
 
+  it('opens the task form from the compact action button', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const dialog = root.querySelector<HTMLDialogElement>('.task-dialog')!;
+    const showModal = vi.fn();
+    dialog.showModal = showModal;
+
+    expect(root.querySelector('.add-task-container input')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.add-task-container button')!.click();
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(dialog.querySelector<HTMLInputElement>('input[name="title"]')).not.toBeNull();
+  });
+
   it('restricts team task controls to authorized members', () => {
     const page = fixture.componentInstance;
     page.selectScope(roster.id);

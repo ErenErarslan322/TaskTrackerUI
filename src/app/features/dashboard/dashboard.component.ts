@@ -29,7 +29,14 @@ export class DashboardComponent {
     );
   });
 
-  readonly summary = computed(() => this.countTasks(this.scopeTasks()));
+  readonly summary = computed(() => {
+    const scope = this.taskService.selectedScope();
+    const username = this.authService.currentUser().trim().toLowerCase();
+    const tasks = this.scopeTasks().filter(task =>
+      scope === 'personal' || task.assignedTo?.trim().toLowerCase() === username
+    );
+    return this.countTasks(tasks);
+  });
 
   readonly memberStats = computed(() => {
     const scope = this.taskService.selectedScope();
