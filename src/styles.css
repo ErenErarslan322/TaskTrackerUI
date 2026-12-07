@@ -419,15 +419,6 @@ h1, h2, h3, h4, p { margin: 0; }
 
 .undated-bar { margin-top: 14px; background: white; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-/* Görevler sayfasının aşağıya doğru kaydırılabilmesini sağlar */
-app-tasks {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
 .calendar-wrapper {
   flex: none;
   overflow: visible;
@@ -445,10 +436,11 @@ app-tasks {
 app-sidebar { display: flex; height: 100%; }
 app-topbar { display: block; width: 100%; }
 app-dashboard { display: block; flex: 1; min-height: 0; overflow-y: auto; }
-app-home, app-tasks, app-members, app-settings, app-messages {
+app-home, app-tasks, app-members, app-settings, app-messages, app-help {
   display: flex;
   flex-direction: column;
   flex: 1;
-  overflow: hidden;
+  min-height: 0;
+  overflow-y: auto;
   height: 100%;
 }

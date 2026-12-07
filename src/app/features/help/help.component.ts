@@ -40,6 +40,14 @@ import { RouterLink } from '@angular/router';
             <p>Takım üyeleriyle iletişim kurun ve konuşmalarınızı takip edin.</p>
             <a routerLink="/messages">Mesajlara git <span aria-hidden="true">→</span></a>
           </article>
+
+          <article class="help-card">
+            <span class="help-card-icon" aria-hidden="true">📊</span>
+            <h3>İstatistikler</h3>
+            <p>Kendinizin ve takımınızın ilerleyişini takip edin.</p>
+            <a routerLink="/dashboard">Takip Paneline git <span aria-hidden="true">→</span></a>
+          </article>
+
         </div>
       </section>
     </div>
