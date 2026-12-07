@@ -81,11 +81,20 @@ import { getPriorityClass, getPriorityLabel } from '../features/tasks/task-prior
                     <span>
                       @switch (item.kind) {
                         @case ('message') { <strong>{{ item.sender }}</strong> sana mesaj gönderdi. }
-                        @case ('team-invitation') { <strong>{{ item.sender }}</strong> seni {{ item.subject }} takımına ekledi. }
+                        @case ('team-invitation') {
+                          <strong>{{ item.sender }}</strong> seni {{ item.subject }} takımına
+                          {{ item.teamId ? 'davet etti.' : 'ekledi.' }}
+                        }
                         @case ('team-removal') { <strong>{{ item.sender }}</strong> seni {{ item.subject }} takımından çıkardı. }
                         @case ('task-assignment') { <strong>{{ item.sender }}</strong> sana “{{ item.subject }}” görevini atadı. }
                       }
                     </span>
+                    @if (item.kind === 'team-invitation' && item.teamId) {
+                      <div class="invitation-actions">
+                        <button type="button" class="btn-primary btn-small" (click)="respondToInvitation(item, true)">Kabul Et</button>
+                        <button type="button" class="filter-btn" (click)="respondToInvitation(item, false)">Reddet</button>
+                      </div>
+                    }
                     @if (item.receivedAt) {
                       <small>{{ item.receivedAt | date:'dd.MM HH:mm' }}</small>
                     }
@@ -113,7 +122,7 @@ export class TopbarComponent implements OnDestroy {
   readonly getPriorityLabel = getPriorityLabel;
   readonly upcomingTasksOpen = signal(false);
   readonly upcomingTasks = computed(() =>
-    this.upcomingTasksOpen() ? getUpcomingTasks(this.taskService.tasks(), new Date()) : []
+    this.upcomingTasksOpen() ? getUpcomingTasks(this.taskService.visibleTasks(), new Date()) : []
   );
   private readonly openNotifications = signal<NotificationItem[] | null>(null);
   readonly notificationsOpen = computed(() => this.openNotifications() !== null);
@@ -123,8 +132,9 @@ export class TopbarComponent implements OnDestroy {
   ]);
   readonly unreadCount = computed(() => this.pendingNotifications().length);
   readonly displayedNotifications = computed(() => [
-    ...(this.openNotifications() ?? []),
-    ...this.pendingNotifications()
+    ...(this.openNotifications() ?? []).filter(item => !item.teamId ||
+      this.notifications.notifications().some(pending => pending.id === item.id)),
+    ...this.pendingNotifications().filter(item => !this.openNotifications()?.some(open => open.id === item.id))
   ].sort((a, b) => b.receivedAt - a.receivedAt));
 
   constructor(
@@ -148,6 +158,13 @@ export class TopbarComponent implements OnDestroy {
     const messages = this.signalrService.messageNotifications();
     this.notifications.dismiss(items);
     this.signalrService.dismissMessageNotifications(messages.map(message => message.id));
+  }
+
+  respondToInvitation(item: NotificationItem, accept: boolean) {
+    this.teamService.respondToInvitation(item.id, accept, () => {
+      this.notifications.removeResolved(item.id);
+      this.openNotifications.update(items => items?.filter(candidate => candidate.id !== item.id) ?? null);
+    });
   }
 
   ngOnDestroy() {

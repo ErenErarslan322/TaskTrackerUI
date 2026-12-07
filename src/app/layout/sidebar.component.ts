@@ -21,6 +21,9 @@ import { SignalrService } from '../core/realtime/signalr.service';
         <a routerLink="/tasks" routerLinkActive="active" class="nav-item">
           <span class="icon">☑</span> Görevler
         </a>
+        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+          <span class="icon">📋</span> Takip Paneli
+        </a>
         <a routerLink="/messages" routerLinkActive="active" class="nav-item" style="justify-content: space-between;">
           <span style="display: flex; align-items: center; gap: 12px;">
             <span class="icon">💬</span> Mesajlar

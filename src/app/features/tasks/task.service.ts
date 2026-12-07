@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed, linkedSignal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal, computed, linkedSignal, WritableSignal } from '@angular/core';
 import { TaskApi } from './task.api';
 import { TaskItem } from './task.model';
 import { isTaskOverdue } from './task-deadline';
@@ -6,14 +6,29 @@ import { TeamService } from '../teams/team.service';
 import { AuthService } from '../auth/auth.service';
 import { normalizeSearchText, PageSearchService } from '../../core/search/page-search.service';
 
+const TASK_DELETE_UNDO_MS = 10_000;
+
+interface PendingTaskDeletion {
+  task: TaskItem;
+  expiresAt: number;
+  timer: number;
+  remainingMs: WritableSignal<number>;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class TaskService {
   private readonly api = inject(TaskApi);
+  private readonly pendingDeletions = signal<PendingTaskDeletion[]>([]);
   private requestVersion = 0;
 
   tasks = signal<TaskItem[]>([]);
+  readonly visibleTasks = computed(() => {
+    const hiddenIds = new Set(this.pendingDeletions().map(deletion => deletion.task.id));
+    return this.tasks().filter(task => !hiddenIds.has(task.id));
+  });
+  readonly undoableDeletions = computed(() => this.pendingDeletions().filter(deletion => deletion.remainingMs() > 0));
   searchText = computed(() => this.pageSearch.queryFor('tasks'));
   activeFilter = signal<number | null>(null);
 
@@ -31,7 +46,7 @@ export class TaskService {
     const search = this.searchText();
     const priorityFilter = this.activeFilter();
 
-    return this.tasks().filter(t => {
+    return this.visibleTasks().filter(t => {
       const matchesScope = scope === 'personal' ? !t.teamId : t.teamId === scope;
 
       const matchesMember =
@@ -62,7 +77,9 @@ export class TaskService {
     private teamService: TeamService,
     private authService: AuthService,
     private pageSearch: PageSearchService
-  ) {}
+  ) {
+    inject(DestroyRef).onDestroy(() => this.clearPendingDeletions());
+  }
 
   isOverdue(dueDate?: string | null): boolean {
     return isTaskOverdue(dueDate);
@@ -83,12 +100,13 @@ export class TaskService {
     });
   }
 
-  addTask(title: string, priority: number, dueDate: string = '', assignedTo: string = '') {
+  addTask(title: string, priority: number, dueDate: string = '', assignedTo: string = '', description: string = '') {
     if (!title.trim()) return;
     const scope = this.selectedScope();
 
     const newTask = {
       title: title.trim(),
+      description: description.trim(),
       dueDate: dueDate || null,
       priority: Number(priority),
       teamId: scope === 'personal' ? null : scope,
@@ -113,6 +131,7 @@ export class TaskService {
   }
 
   canComplete(task: TaskItem): boolean {
+    if (!task.isCompleted && this.isOverdue(task.dueDate)) return false;
     if (!task.teamId) return true;
     const team = this.teamService.myTeams().find(item => item.id === task.teamId);
     const username = this.authService.currentUser().toLowerCase();
@@ -120,10 +139,54 @@ export class TaskService {
   }
 
   deleteTask(id: string) {
-    this.api.delete(id).subscribe({
-      next: () => this.loadTasks(),
-      error: err => window.alert(err.error?.message ?? 'Görev silinemedi.')
-    });
+    const task = this.visibleTasks().find(item => item.id === id);
+    const user = this.authService.currentUser();
+    if (!task || !user) return;
+
+    const expiresAt = Date.now() + TASK_DELETE_UNDO_MS;
+    const remainingMs = signal(TASK_DELETE_UNDO_MS);
+    const timer = window.setInterval(() => {
+      if (user !== this.authService.currentUser()) {
+        this.removePendingDeletion(deletion);
+        return;
+      }
+
+      remainingMs.set(Math.max(0, expiresAt - Date.now()));
+      if (remainingMs() > 0) return;
+
+      window.clearInterval(timer);
+      this.api.delete(id).subscribe({
+        next: () => {
+          if (!this.pendingDeletions().includes(deletion)) return;
+          this.tasks.update(tasks => tasks.filter(item => item.id !== id));
+          this.removePendingDeletion(deletion);
+          this.loadTasks();
+        },
+        error: err => {
+          if (!this.pendingDeletions().includes(deletion)) return;
+          this.removePendingDeletion(deletion);
+          window.alert(err.error?.message ?? 'Görev silinemedi.');
+        }
+      });
+    }, 100);
+
+    const deletion = { task, expiresAt, timer, remainingMs };
+    this.pendingDeletions.update(deletions => [...deletions, deletion]);
+  }
+
+  undoDeleteTask(id: string) {
+    const deletion = this.pendingDeletions().find(item => item.task.id === id);
+    if (deletion && Date.now() < deletion.expiresAt) this.removePendingDeletion(deletion);
+  }
+
+  private removePendingDeletion(deletion: PendingTaskDeletion) {
+    window.clearInterval(deletion.timer);
+    this.pendingDeletions.update(deletions => deletions.filter(item => item !== deletion));
+  }
+
+  private clearPendingDeletions() {
+    this.pendingDeletions().forEach(deletion => window.clearInterval(deletion.timer));
+    this.pendingDeletions.set([]);
   }
 
   setFilter(priority: number | null) {
@@ -137,6 +200,7 @@ export class TaskService {
 
   clearState() {
     this.requestVersion++;
+    this.clearPendingDeletions();
     this.tasks.set([]);
     this.activeFilter.set(null);
     this.selectedScope.set('personal');

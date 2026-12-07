@@ -65,6 +65,25 @@ describe('NotificationService', () => {
     expect(localStorage.getItem(retryKey)).toBeNull();
   });
 
+  it('keeps a pending invitation until the recipient responds', () => {
+    const invitation = notification({ kind: 'team-invitation', teamId: 'team-id' });
+    service.receive(invitation);
+    service.dismiss([invitation]);
+    expect(service.notifications()).toEqual([invitation]);
+    http.expectNone(`${apiUrl}/dismiss`);
+
+    service.removeResolved(invitation.id);
+    expect(service.notifications()).toEqual([]);
+  });
+
+  it('removes a cancelled invitation when the server inbox refreshes', () => {
+    const invitation = notification({ kind: 'team-invitation', teamId: 'team-id' });
+    service.receive(invitation);
+    service.load();
+    http.expectOne(apiUrl).flush([]);
+    expect(service.notifications()).toEqual([]);
+  });
+
   it('restores unread legacy entries while removing viewed items and duplicate chat copies', () => {
     const legacy = notification({ id: 'legacy-invitation', kind: 'team-invitation' });
     localStorage.setItem(cacheKey, JSON.stringify([

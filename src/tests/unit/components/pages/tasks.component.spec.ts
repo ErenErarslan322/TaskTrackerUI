@@ -44,7 +44,7 @@ describe('TasksComponent', () => {
           todoTasks: computed(() => visibleTasks().filter(item => !item.isCompleted)),
           doneTasks: computed(() => visibleTasks().filter(item => item.isCompleted)),
           failedTasks: () => [], selectedMemberFilter: signal('ALL'), activeFilter: signal(null),
-          searchText: () => '', isOverdue: () => false, addTask, toggleComplete,
+          searchText: () => '', isOverdue: () => false, addTask, toggleComplete, undoableDeletions: () => [],
           canComplete: (item: TaskItem) => !item.teamId || item.assignedTo === 'test-member'
         } }
       ]
@@ -83,6 +83,7 @@ describe('TasksComponent', () => {
     const page = fixture.componentInstance;
     expect(page.newTaskAssignee()).toBe('test-member');
     page.newTaskTitle = 'Yeni görev';
+    page.newTaskDescription = 'Kısa açıklama.';
     page.newTaskDueDate = '2030-05-14';
     page.addTask();
     expect(alert).toHaveBeenCalledWith('Geçmiş bir tarih seçemezsiniz!');
@@ -90,8 +91,9 @@ describe('TasksComponent', () => {
 
     page.newTaskDueDate = '2030-05-15';
     page.addTask();
-    expect(addTask).toHaveBeenCalledWith('Yeni görev', 2, '2030-05-15', 'test-member');
+    expect(addTask).toHaveBeenCalledWith('Yeni görev', 2, '2030-05-15', 'test-member', 'Kısa açıklama.');
     expect(page.newTaskTitle).toBe('');
+    expect(page.newTaskDescription).toBe('');
     expect(page.newTaskDueDate).toBe('');
   });
 
@@ -106,9 +108,9 @@ describe('TasksComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.add-task-container')).toBeNull();
     expect(root.querySelectorAll('.delete-btn')).toHaveLength(0);
-    const checkboxes = root.querySelectorAll<HTMLInputElement>('.k-card input[type=checkbox]');
-    expect([...checkboxes].map(element => element.disabled)).toEqual([true, false]);
-    checkboxes[1].click();
+    const completionButtons = root.querySelectorAll<HTMLButtonElement>('.k-card button.task-completion-btn');
+    expect([...completionButtons].map(button => button.disabled)).toEqual([true, false]);
+    completionButtons[1].click();
     expect(toggleComplete).toHaveBeenCalledWith(visibleTasks()[1]);
 
     allowTeamManagement.set(true);
@@ -117,31 +119,35 @@ describe('TasksComponent', () => {
     expect(root.querySelectorAll('.delete-btn')).toHaveLength(2);
   });
 
-  it('lists other administrators and members for an administrator and rejects a founder assignment', () => {
+  it('lets an administrator assign themselves or another member, but not the founder', () => {
     const page = fixture.componentInstance;
     allowTeamManagement.set(true);
     page.selectScope(roster.id);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const options = root.querySelectorAll<HTMLOptionElement>('select[title="Görev Atanacak Üye"] option');
-    expect([...options].map(option => option.value)).toEqual(['other-admin', 'other-member']);
-    expect(page.newTaskAssignee()).toBe('other-admin');
+    expect([...options].map(option => option.value)).toEqual(['test-member', 'other-admin', 'other-member']);
+    expect(page.newTaskAssignee()).toBe('test-member');
 
     page.newTaskTitle = 'Yeni görev';
-    for (const disallowed of ['test-owner', 'test-member']) {
-      page.newTaskAssignee.set(disallowed);
-      page.addTask();
-    }
+    page.newTaskAssignee.set('test-owner');
+    page.addTask();
     expect(addTask).not.toHaveBeenCalled();
 
+    page.newTaskAssignee.set('test-member');
+    page.addTask();
+    expect(addTask).toHaveBeenCalledWith('Yeni görev', 2, '', 'test-member', '');
+    addTask.mockClear();
+
+    page.newTaskTitle = 'Yeni görev';
     page.newTaskAssignee.set('other-admin');
     teams.set([{ ...roster, members: roster.members.filter(item => item.name !== 'other-admin') }]);
-    expect(page.newTaskAssignee()).toBe('other-member');
+    expect(page.newTaskAssignee()).toBe('test-member');
     page.addTask();
-    expect(addTask).toHaveBeenCalledWith('Yeni görev', 2, '', 'other-member');
+    expect(addTask).toHaveBeenCalledWith('Yeni görev', 2, '', 'test-member', '');
   });
 
-  it('lists all members for the founder and handles an administrator without an eligible recipient', () => {
+  it('lists all members for the founder and lets a sole administrator assign themselves', () => {
     const page = fixture.componentInstance;
     allowTeamManagement.set(true);
     auth.currentUser.set('test-owner');
@@ -155,7 +161,7 @@ describe('TasksComponent', () => {
     teams.set([defaultTeam]);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('.add-task-container')).toBeNull();
-    expect(root.querySelector('[role="status"]')?.textContent).toContain('görev atayabileceğiniz başka bir üye yok');
+    expect(root.querySelector('.add-task-container')).not.toBeNull();
+    expect(page.assignableMembers().map(item => item.name)).toEqual(['test-member']);
   });
 });

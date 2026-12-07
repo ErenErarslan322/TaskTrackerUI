@@ -5,6 +5,7 @@ import { TaskItem } from './task.model';
 
 export interface NewTask {
   title: string;
+  description: string;
   dueDate: string | null;
   priority: number;
   teamId: string | null;

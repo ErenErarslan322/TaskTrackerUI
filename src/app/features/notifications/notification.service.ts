@@ -51,7 +51,11 @@ export class NotificationService {
     this.flushDismissals(key);
     this.api.list().subscribe({
       next: events => {
-        if (key === this.storageKey()) this.add(events);
+        if (key === this.storageKey()) {
+          const pendingIds = new Set(events.filter(event => event.teamId).map(event => event.id));
+          this.items.update(items => items.filter(item => !item.teamId || pendingIds.has(item.id)));
+          this.add(events);
+        }
       },
       error: err => console.error('Bildirimler yüklenemedi:', err)
     });
@@ -65,6 +69,7 @@ export class NotificationService {
   }
 
   dismiss(items: NotificationItem[]) {
+    items = items.filter(item => !item.teamId);
     const key = this.storageKey();
     if (!key || !items.length) return;
 
@@ -82,6 +87,10 @@ export class NotificationService {
       this.writePendingDismissals(key, [...new Set([...this.pendingDismissals(key), ...serverIds])]);
       this.flushDismissals(key);
     }
+  }
+
+  removeResolved(id: string) {
+    this.items.update(items => items.filter(item => item.id !== id));
   }
 
   private add(events: NotificationEvent[]) {

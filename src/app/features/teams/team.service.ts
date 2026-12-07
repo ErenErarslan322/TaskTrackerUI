@@ -162,7 +162,12 @@ export class TeamService {
     }
 
     this.applyChange(this.api.invite(team.id, email.trim()),
-      'Üye eklenemedi.', onSuccess);
+      'Davet gönderilemedi.', onSuccess);
+  }
+
+  respondToInvitation(id: string, accept: boolean, onSuccess: () => void) {
+    this.applyChange(this.api.respondToInvitation(id, accept),
+      'Davet yanıtlanamadı.', onSuccess);
   }
 
   removeMember(memberName: string) {

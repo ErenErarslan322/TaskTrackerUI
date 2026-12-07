@@ -58,6 +58,7 @@ describe('SignalrService', () => {
     workspace.loadTeams.mockClear();
     loadTasks.mockClear();
     hub.emit('WorkspaceChanged');
+    expect(inbox.load).toHaveBeenCalledTimes(4);
     expect(workspace.loadTeams).toHaveBeenCalledOnce();
     expect(loadTasks).toHaveBeenCalledOnce();
 

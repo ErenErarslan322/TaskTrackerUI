@@ -243,6 +243,7 @@ export class SignalrService {
 
     connection.on('WorkspaceChanged', () => {
       if (this.hubConnection === connection) {
+        this.notifications.load();
         this.teamService.loadTeams();
         this.taskService.loadTasks();
       }

@@ -4,7 +4,8 @@ import { PRIMARY_OUTLET, Router } from '@angular/router';
 const searchLabels: Record<string, string> = {
   tasks: 'Görev başlığı ara',
   members: 'Seçili takımda üye ara',
-  messages: 'Kişi veya mesaj ara'
+  messages: 'Kişi veya mesaj ara',
+  dashboard: 'Seçili takımda üye ara'
 };
 
 export function normalizeSearchText(text: string): string {

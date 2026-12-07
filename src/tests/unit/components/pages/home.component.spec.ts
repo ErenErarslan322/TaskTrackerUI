@@ -15,7 +15,7 @@ it('shows the active account and updates the task summary when the lists change'
     imports: [HomeComponent],
     providers: [
       { provide: AuthService, useValue: session() },
-      { provide: TaskService, useValue: { tasks } }
+      { provide: TaskService, useValue: { visibleTasks: tasks } }
     ]
   });
   const fixture = TestBed.createComponent(HomeComponent);

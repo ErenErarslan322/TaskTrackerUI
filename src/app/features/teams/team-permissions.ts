@@ -15,9 +15,7 @@ export function getAssignableMembers(team: Team, username: string): TeamMember[]
   if (isTeamOwner(team, username)) return team.members;
 
   const owner = team.owner.toLowerCase();
-  const manager = username.toLowerCase();
-  return team.members.filter(member => {
-    const name = member.name.toLowerCase();
-    return name !== owner && name !== manager;
-  });
+  return team.members.filter(member =>
+    member.name.toLowerCase() !== owner
+  );
 }

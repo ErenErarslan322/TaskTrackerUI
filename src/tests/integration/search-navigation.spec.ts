@@ -97,7 +97,7 @@ it('uses page-specific filters, clears the search on navigation and redirects un
     await navigate('/home');
     expect(input()).toBeNull();
     expect([...root.querySelectorAll('.stat-card .num')].map(el => el.textContent?.trim()))
-      .toEqual(['2', '1', '1', '4']);
+      .toEqual(['2', '0', '0', '2']);
     await navigate('/settings');
     expect(input()).toBeNull();
     await navigate('/unknown-page');

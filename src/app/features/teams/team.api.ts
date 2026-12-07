@@ -34,6 +34,10 @@ export class TeamApi {
     return this.http.post<void>(`${this.url}/${id}/members`, { email });
   }
 
+  respondToInvitation(id: string, accept: boolean) {
+    return this.http.post<void>(`${this.url}/invitations/${id}/${accept ? 'accept' : 'decline'}`, {});
+  }
+
   removeMember(id: string, userId: number) {
     return this.http.delete<void>(`${this.url}/${id}/members/${userId}`);
   }

@@ -1,0 +1,99 @@
+<div class="board-header-section">
+  <div class="board-title-row">
+    <div class="dashboard-heading">
+      <h1>Görev İstatistiği 📝</h1>
+
+      <div class="scope-switcher">
+        <button
+          class="scope-pill"
+          [class.active]="taskService.selectedScope() === 'personal'"
+          (click)="selectScope('personal')">
+          👤 Kişisel
+        </button>
+
+        <button
+          *ngFor="let team of teamService.myTeams()"
+          class="scope-pill"
+          [class.active]="taskService.selectedScope() === team.id"
+          (click)="selectScope(team.id)">
+          👥 {{ team.name }}
+        </button>
+      </div>
+    </div>
+
+    <div class="stats-grid dashboard-summary">
+      <div class="stat-card">
+        <h3>Toplam Görev</h3>
+        <div class="num">{{ summary().total }}</div>
+      </div>
+      <div class="stat-card">
+        <h3>Tamamlanan</h3>
+        <div class="num">{{ summary().completed }}</div>
+      </div>
+      <div class="stat-card">
+        <h3>Bekleyen</h3>
+        <div class="num">{{ summary().pending }}</div>
+      </div>
+      <div class="stat-card">
+        <h3>Tamamlanamayan</h3>
+        <div class="num">{{ summary().overdue }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="dashboard-members">
+  <h2>{{ taskService.selectedScope() === 'personal'
+    ? 'Kişisel İstatistikler'
+    : 'Üye İstatistikleri' }}</h2>
+
+  <div class="dashboard-member-grid">
+    <div
+      *ngIf="taskService.selectedScope() === 'personal'"
+      class="dashboard-member-card">
+      <h3>{{ authService.currentUser() }}</h3>
+
+      <div class="dashboard-member-stats">
+        <div>
+          <span>Tamamlanan</span>
+          <strong>{{ summary().completed }}</strong>
+        </div>
+        <div>
+          <span>Bekleyen</span>
+          <strong>{{ summary().pending }}</strong>
+        </div>
+        <div>
+          <span>Tamamlanamayan</span>
+          <strong>{{ summary().overdue }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="taskService.selectedScope() !== 'personal'">
+      <div
+        *ngFor="let member of filteredMemberStats()"
+        class="dashboard-member-card">
+        <h3>{{ member.name }}</h3>
+
+        <div class="dashboard-member-stats">
+          <div>
+            <span>Tamamlanan</span>
+            <strong>{{ member.completed }}</strong>
+          </div>
+          <div>
+            <span>Bekleyen</span>
+            <strong>{{ member.pending }}</strong>
+          </div>
+          <div>
+            <span>Tamamlanamayan</span>
+            <strong>{{ member.overdue }}</strong>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="filteredMemberStats().length === 0" class="empty-state">
+        Aramanıza uyan üye bulunamadı.
+      </div>
+
+    </ng-container>
+  </div>
+</div>

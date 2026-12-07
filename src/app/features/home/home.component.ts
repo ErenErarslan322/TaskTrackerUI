@@ -41,7 +41,7 @@ import { isTaskOverdue } from '../tasks/task-deadline';
 })
 export class HomeComponent {
   readonly taskSummary = computed(() => {
-    const tasks = this.taskService.tasks();
+    const tasks = this.taskService.visibleTasks().filter(task => !task.teamId);
     const summary = { pending: 0, completed: 0, overdue: 0, total: tasks.length };
 
     for (const task of tasks) {

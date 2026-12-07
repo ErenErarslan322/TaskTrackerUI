@@ -64,6 +64,7 @@
     <!-- KİŞİSELDE HERKES, TAKIMDA SADECE KURUCU/YÖNETİCİ GÖREV ATAYABİLİR -->
     <div *ngIf="canAssignTasks() && (!activeTeam() || assignableMembers().length > 0)" class="add-task-container" style="flex-wrap: wrap;">
       <input type="text" [(ngModel)]="newTaskTitle" (keyup.enter)="addTask()" placeholder="Yeni görev başlığı..." class="input-field-small" />
+      <textarea [(ngModel)]="newTaskDescription" placeholder="Kısa açıklama (1-2 cümle)..." maxlength="240" rows="2" class="input-field-small task-description-input"></textarea>
       <input type="date" [(ngModel)]="newTaskDueDate" [min]="todayDate" class="input-field-small" title="Son Teslim Tarihi" />
 
       <!-- TAKIM SEÇİLİYSE KİME ATANACAK SEÇİMİ -->
@@ -92,6 +93,23 @@
   </div>
 </div>
 
+@if (taskService.undoableDeletions().length) {
+  <div class="task-undo-stack">
+    @for (deletion of taskService.undoableDeletions(); track deletion.task.id) {
+      <div class="task-undo-bar">
+        <p role="status"><strong>{{ deletion.task.title }}</strong> silindi.</p>
+        <button type="button" (click)="taskService.undoDeleteTask(deletion.task.id)"
+          [attr.aria-label]="deletion.task.title + ' görevini geri al'">
+          Geri al
+        </button>
+        <span class="task-undo-progress" aria-hidden="true">
+          <span [style.width.%]="deletion.remainingMs() / 100"></span>
+        </span>
+      </div>
+    }
+  </div>
+}
+
 <!-- ================= 1. PANO (KANBAN) GÖRÜNÜMÜ ================= -->
 <div *ngIf="viewMode() === 'board'" class="kanban-board">
   <!-- YAPILACAKLAR -->
@@ -102,9 +120,17 @@
     <div class="kanban-cards">
       <div *ngFor="let task of taskService.todoTasks()" class="k-card">
         <div class="k-card-header">
+          <button type="button" class="task-completion-btn" aria-label="Görevi tamamla" title="Görevi tamamla" [disabled]="!taskService.canComplete(task)" (click)="taskService.toggleComplete(task)">
+            <span aria-hidden="true">✓</span>
+          </button>
           <h4>{{ task.title }}</h4>
-          <button *ngIf="canDeleteTask(task)" (click)="taskService.deleteTask(task.id)" class="delete-btn">✕</button>
+          <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi sil" title="Görevi sil" (click)="taskService.deleteTask(task.id)" class="delete-btn">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+            </svg>
+          </button>
         </div>
+        <p *ngIf="task.description" class="task-description">{{ task.description }}</p>
         <div class="k-card-tags" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span class="tag" [ngClass]="getPriorityClass(task.priority)">{{ getPriorityLabel(task.priority) }}</span>
           <span *ngIf="activeTeam() && task.assignedTo" class="assignee-badge">
@@ -112,12 +138,8 @@
             {{ task.assignedTo }}
           </span>
         </div>
-        <div class="k-card-footer">
-          <label class="custom-checkbox">
-            <input type="checkbox" [checked]="task.isCompleted" [disabled]="!taskService.canComplete(task)" (change)="taskService.toggleComplete(task)">
-            <span class="checkmark"></span> Tamamla
-          </label>
-          <span *ngIf="task.dueDate" class="card-date">📅 {{ task.dueDate | date:'dd.MM.yyyy' }}</span>
+        <div *ngIf="task.dueDate" class="k-card-footer">
+          <span class="card-date">📅 {{ task.dueDate | date:'dd.MM.yyyy' }}</span>
         </div>
       </div>
       <div *ngIf="taskService.todoTasks().length === 0" class="empty-state">Bekleyen görev yok.</div>
@@ -133,8 +155,13 @@
       <div *ngFor="let task of taskService.failedTasks()" class="k-card card-failed">
         <div class="k-card-header">
           <h4>{{ task.title }}</h4>
-          <button *ngIf="canDeleteTask(task)" (click)="taskService.deleteTask(task.id)" class="delete-btn">✕</button>
+          <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi sil" title="Görevi sil" (click)="taskService.deleteTask(task.id)" class="delete-btn">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+            </svg>
+          </button>
         </div>
+        <p *ngIf="task.description" class="task-description">{{ task.description }}</p>
         <div class="k-card-tags" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span class="tag tag-failed">Tamamlanamadı</span>
           <span *ngIf="activeTeam() && task.assignedTo" class="assignee-badge">
@@ -142,12 +169,8 @@
             {{ task.assignedTo }}
           </span>
         </div>
-        <div class="k-card-footer">
-          <label class="custom-checkbox">
-            <input type="checkbox" [checked]="task.isCompleted" [disabled]="!taskService.canComplete(task)" (change)="taskService.toggleComplete(task)">
-            <span class="checkmark"></span> Tamamla
-          </label>
-          <span *ngIf="task.dueDate" class="card-date" style="color: #de350b; font-weight: 700;">
+        <div *ngIf="task.dueDate" class="k-card-footer">
+          <span class="card-date" style="color: #de350b; font-weight: 700;">
             ⚠️ {{ task.dueDate | date:'dd.MM.yyyy' }}
           </span>
         </div>
@@ -164,9 +187,17 @@
     <div class="kanban-cards">
       <div *ngFor="let task of taskService.doneTasks()" class="k-card card-done">
         <div class="k-card-header">
+          <button type="button" class="task-completion-btn task-completion-btn-undo" aria-label="Tamamlamayı geri al" title="Tamamlamayı geri al" [disabled]="!taskService.canComplete(task)" (click)="taskService.toggleComplete(task)">
+            <span aria-hidden="true">↶</span>
+          </button>
           <h4 style="text-decoration: line-through; color: #a0aec0;">{{ task.title }}</h4>
-          <button *ngIf="canDeleteTask(task)" (click)="taskService.deleteTask(task.id)" class="delete-btn">✕</button>
+          <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi sil" title="Görevi sil" (click)="taskService.deleteTask(task.id)" class="delete-btn">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+            </svg>
+          </button>
         </div>
+        <p *ngIf="task.description" class="task-description">{{ task.description }}</p>
         <div class="k-card-tags" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span class="tag tag-done">Tamamlandı</span>
           <span *ngIf="activeTeam() && task.assignedTo" class="assignee-badge">
@@ -174,12 +205,8 @@
             {{ task.assignedTo }}
           </span>
         </div>
-        <div class="k-card-footer">
-          <label class="custom-checkbox">
-            <input type="checkbox" [checked]="task.isCompleted" [disabled]="!taskService.canComplete(task)" (change)="taskService.toggleComplete(task)">
-            <span class="checkmark checked"></span> Geri Al
-          </label>
-          <span *ngIf="task.dueDate" class="card-date">📅 {{ task.dueDate | date:'dd.MM.yyyy' }}</span>
+        <div *ngIf="task.dueDate" class="k-card-footer">
+          <span class="card-date">📅 {{ task.dueDate | date:'dd.MM.yyyy' }}</span>
         </div>
       </div>
       <div *ngIf="taskService.doneTasks().length === 0" class="empty-state">Henüz tamamlanan görev yok.</div>

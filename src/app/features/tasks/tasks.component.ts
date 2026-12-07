@@ -35,6 +35,7 @@ export class TasksComponent {
   ];
 
   newTaskTitle = '';
+  newTaskDescription = '';
   newTaskPriority = 2;
   newTaskDueDate = '';
 
@@ -138,9 +139,11 @@ export class TasksComponent {
       this.newTaskTitle,
       this.newTaskPriority,
       this.newTaskDueDate,
-      assignee
+      assignee,
+      this.newTaskDescription
     );
     this.newTaskTitle = '';
+    this.newTaskDescription = '';
     this.newTaskPriority = 2;
     this.newTaskDueDate = '';
   }

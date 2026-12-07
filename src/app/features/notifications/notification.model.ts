@@ -3,6 +3,7 @@ export interface NotificationEvent {
   kind: 'team-invitation' | 'team-removal' | 'task-assignment';
   sender: string;
   subject?: string;
+  teamId?: string | null;
   receivedAt: number;
 }
 

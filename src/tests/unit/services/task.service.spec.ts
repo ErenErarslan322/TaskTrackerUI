@@ -39,6 +39,7 @@ describe('TaskService', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     http.verify();
   });
@@ -102,10 +103,10 @@ describe('TaskService', () => {
     tasks.addTask('   ', 2);
     http.expectNone(apiUrl);
     tasks.setScope(roster.id);
-    tasks.addTask('  Rapor  ', 3, '2030-05-10', 'test-member');
+    tasks.addTask('  Rapor  ', 3, '2030-05-10', 'test-member', '  Kısa açıklama.  ');
     const request = http.expectOne({ method: 'POST', url: apiUrl });
     expect(request.request.body).toEqual({
-      title: 'Rapor', priority: 3, dueDate: '2030-05-10', teamId: roster.id, assignedTo: 'test-member'
+      title: 'Rapor', description: 'Kısa açıklama.', priority: 3, dueDate: '2030-05-10', teamId: roster.id, assignedTo: 'test-member'
     });
     const saved = task({ title: 'Rapor', teamId: roster.id });
     request.flush(saved);
@@ -120,6 +121,11 @@ describe('TaskService', () => {
     tasks.toggleComplete({ ...assigned, assignedTo: 'someone-else' });
     http.expectNone(url);
 
+    const overdue = { ...assigned, dueDate: '2000-01-01' };
+    expect(tasks.canComplete(overdue)).toBe(false);
+    tasks.toggleComplete(overdue);
+    http.expectNone(url);
+
     tasks.toggleComplete(assigned);
     const completion = http.expectOne({ method: 'PATCH', url });
     expect(completion.request.body).toEqual({ isCompleted: true });
@@ -131,12 +137,43 @@ describe('TaskService', () => {
     expect(tasks.canComplete({ ...assigned, assignedTo: 'someone-else' })).toBe(true);
   });
 
-  it('refreshes after deleting a task', () => {
+  it('deletes and refreshes only after the undo window closes', () => {
+    vi.useFakeTimers();
     const item = task();
     tasks.tasks.set([item]);
     tasks.deleteTask(item.id);
+    expect(tasks.visibleTasks()).toEqual([]);
+    vi.advanceTimersByTime(9_999);
+    expect(tasks.undoableDeletions()).toHaveLength(1);
+    http.expectNone({ method: 'DELETE', url: `${apiUrl}/${item.id}` });
+    vi.advanceTimersByTime(1);
+    expect(tasks.undoableDeletions()).toEqual([]);
     http.expectOne({ method: 'DELETE', url: `${apiUrl}/${item.id}` }).flush(null);
     http.expectOne({ method: 'GET', url: apiUrl }).flush([]);
     expect(tasks.tasks()).toEqual([]);
+  });
+
+  it('restores the original task on undo and leaves other deletions pending', () => {
+    vi.useFakeTimers();
+    const completed = task({ id: 'completed', isCompleted: true });
+    const other = task({ id: 'other' });
+    tasks.tasks.set([completed, other]);
+    tasks.deleteTask(completed.id);
+    vi.advanceTimersByTime(1_000);
+    tasks.deleteTask(other.id);
+    tasks.loadTasks();
+    http.expectOne(apiUrl).flush([completed, other]);
+    expect(tasks.visibleTasks()).toEqual([]);
+
+    tasks.undoDeleteTask(completed.id);
+    expect(tasks.visibleTasks()).toEqual([completed]);
+    expect(tasks.undoableDeletions().map(deletion => deletion.task.id)).toEqual([other.id]);
+    vi.advanceTimersByTime(9_000);
+    http.expectNone({ method: 'DELETE', url: `${apiUrl}/${completed.id}` });
+    http.expectNone({ method: 'DELETE', url: `${apiUrl}/${other.id}` });
+    vi.advanceTimersByTime(1_000);
+    http.expectOne({ method: 'DELETE', url: `${apiUrl}/${other.id}` }).flush(null);
+    http.expectOne(apiUrl).flush([completed]);
+    expect(tasks.visibleTasks()).toEqual([completed]);
   });
 });

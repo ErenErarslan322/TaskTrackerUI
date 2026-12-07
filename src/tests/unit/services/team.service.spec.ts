@@ -7,7 +7,7 @@ import { AuthService } from '../../../app/features/auth/auth.service';
 import { TeamService } from '../../../app/features/teams/team.service';
 import { member, session, team } from '../../support/fixtures';
 
-it('uses the server roster after creating a team, inviting a user, and removing that user', () => {
+it('keeps an invited user off the roster until the server reports acceptance', () => {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -38,6 +38,10 @@ it('uses the server roster after creating a team, inviting a user, and removing 
   const addition = http.expectOne({ method: 'POST', url: `${apiUrl}/server-team/members` });
   expect(addition.request.body).toEqual({ email: 'deniz@example.com' });
   addition.flush(null);
+  refreshRoster([owner]);
+  expect(teams.selectedTeam()?.members.map(member => member.name)).toEqual(['eren']);
+
+  teams.loadTeams();
   refreshRoster([owner, member]);
   expect(teams.selectedTeam()?.members.map(member => member.name)).toContain('deniz');
 
@@ -76,6 +80,14 @@ describe('TeamService permissions and workspace lifecycle', () => {
     service.loadTeams();
     http.expectOne(apiUrl).flush([roster]);
   }
+
+  it('sends the recipient decision and refreshes teams after acceptance', () => {
+    const finished = vi.fn();
+    service.respondToInvitation('invitation-id', true, finished);
+    http.expectOne({ method: 'POST', url: `${apiUrl}/invitations/invitation-id/accept` }).flush(null);
+    http.expectOne(apiUrl).flush([roster]);
+    expect(finished).toHaveBeenCalledOnce();
+  });
 
   it('promotes a member using the server and prevents role changes by non-owners', () => {
     loadRoster();
