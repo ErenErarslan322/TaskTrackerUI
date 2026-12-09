@@ -48,7 +48,7 @@
 
     <!-- KİŞİSELDE HERKES, TAKIMDA SADECE KURUCU/YÖNETİCİ GÖREV ATAYABİLİR -->
     <div *ngIf="canAssignTasks() && (!activeTeam() || assignableMembers().length > 0)" class="add-task-container">
-      <button type="button" (click)="openTaskDialog()" class="btn-primary btn-small">Görev Ekle</button>
+      <button type="button" (click)="openTaskDialog()" class="btn-primary btn-small">+ Görev Ekle</button>
     </div>
 
     <div *ngIf="!canAssignTasks()" style="font-size: 13px; color: var(--text-muted); font-style: italic;">

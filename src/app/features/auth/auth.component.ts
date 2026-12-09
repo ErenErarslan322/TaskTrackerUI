@@ -71,6 +71,11 @@ export class AuthComponent {
       return;
     }
 
+    if (this.authPassword.length < 8 || this.authPassword.length > 32) {
+      alert('Şifre 8–32 karakter olmalı.');
+      return;
+    }
+
     this.authService.register({
       username: this.authUsername.trim(),
       email: this.authEmail.trim(),

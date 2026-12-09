@@ -54,6 +54,28 @@ describe('AuthComponent', () => {
     expect(root.querySelector('.auth-btn')?.textContent).toContain('Giriş Yap');
   });
 
+  it('accepts registration passwords from 8 through 32 characters', () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    Object.assign(fixture.componentInstance, {
+      authUsername: 'test-user', authEmail: 'test@example.test'
+    });
+
+    for (const length of [7, 33]) {
+      fixture.componentInstance.authPassword = 'a'.repeat(length);
+      fixture.componentInstance.register();
+      expect(alert).toHaveBeenCalledWith('Şifre 8–32 karakter olmalı.');
+      http.expectNone(`${authUrl}/register`);
+    }
+
+    for (const length of [8, 32]) {
+      fixture.componentInstance.authPassword = 'a'.repeat(length);
+      fixture.componentInstance.register();
+      const request = http.expectOne({ method: 'POST', url: `${authUrl}/register` });
+      expect(request.request.body.password).toHaveLength(length);
+      request.flush({ message: 'OK' });
+    }
+  });
+
   it('reports rejected login and starts a session only after a successful retry', () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const button = root.querySelector<HTMLButtonElement>('.auth-btn')!;
