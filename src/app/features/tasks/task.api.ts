@@ -32,4 +32,19 @@ export class TaskApi {
   delete(id: string) {
     return this.http.delete(`${this.url}/${id}`);
   }
+
+  addSubTask(taskId: string, title: string) {
+    return this.http.post(`${this.url}/${taskId}/subtasks`, { title });
+  }
+
+  setSubTaskCompletion(taskId: string, subTaskId: number, isCompleted: boolean) {
+    return this.http.patch(
+      `${this.url}/${taskId}/subtasks/${subTaskId}/completion`,
+      { isCompleted }
+    );
+  }
+
+  deleteSubTask(taskId: string, subTaskId: number) {
+    return this.http.delete(`${this.url}/${taskId}/subtasks/${subTaskId}`);
+  }
 }

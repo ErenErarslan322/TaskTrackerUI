@@ -23,6 +23,9 @@ describe('TasksComponent', () => {
   const allowTeamManagement = signal(false);
   const addTask = vi.fn();
   const toggleComplete = vi.fn();
+  const addSubTask = vi.fn();
+  const setSubTaskCompletion = vi.fn();
+  const deleteSubTask = vi.fn();
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -34,6 +37,9 @@ describe('TasksComponent', () => {
     allowTeamManagement.set(false);
     addTask.mockClear();
     toggleComplete.mockClear();
+    addSubTask.mockReset();
+    setSubTaskCompletion.mockClear();
+    deleteSubTask.mockClear();
     TestBed.configureTestingModule({
       imports: [TasksComponent],
       providers: [
@@ -44,7 +50,8 @@ describe('TasksComponent', () => {
           todoTasks: computed(() => visibleTasks().filter(item => !item.isCompleted)),
           doneTasks: computed(() => visibleTasks().filter(item => item.isCompleted)),
           failedTasks: () => [], selectedMemberFilter: signal('ALL'), activeFilter: signal(null),
-          searchText: () => '', isOverdue: () => false, addTask, toggleComplete, undoableDeletions: () => [],
+          searchText: () => '', isOverdue: () => false, addTask, toggleComplete, addSubTask,
+          setSubTaskCompletion, deleteSubTask, undoableDeletions: () => [],
           canComplete: (item: TaskItem) => !item.teamId || item.assignedTo === 'test-member'
         } }
       ]
@@ -107,6 +114,51 @@ describe('TasksComponent', () => {
     root.querySelector<HTMLButtonElement>('.add-task-container button')!.click();
     expect(showModal).toHaveBeenCalledOnce();
     expect(dialog.querySelector<HTMLInputElement>('input[name="title"]')).not.toBeNull();
+  });
+
+  it('opens subtasks in each board column and submits a new title', () => {
+    const pending = task({ id: 'pending', subTasks: [{ id: 1, title: 'Adım', isCompleted: false }] });
+    visibleTasks.set([pending, task({ id: 'done', isCompleted: true })]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const toggle = root.querySelector<HTMLButtonElement>('.subtask-toggle')!;
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('.subtask-item')?.textContent).toContain('Adım');
+    expect(root.querySelector('.subtask-item.k-card')).not.toBeNull();
+    root.querySelector<HTMLButtonElement>('.subtask-item .task-completion-btn')!.click();
+    expect(setSubTaskCompletion).toHaveBeenCalledWith(pending, 1, true);
+    root.querySelector<HTMLButtonElement>('.subtask-item .delete-btn')!.click();
+    expect(deleteSubTask).toHaveBeenCalledWith(pending, 1);
+
+    fixture.componentInstance.newSubTaskTitle = 'Yeni adım';
+    fixture.detectChanges();
+    root.querySelector<HTMLFormElement>('.subtask-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(addSubTask).toHaveBeenCalledWith(pending, 'Yeni adım', expect.any(Function));
+    addSubTask.mock.calls[0][2]();
+    expect(fixture.componentInstance.newSubTaskTitle).toBe('');
+
+    root.querySelector<HTMLButtonElement>('.card-done .subtask-toggle')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.subtask-item')).toBeNull();
+    expect(root.querySelector('.card-done .subtask-form')).not.toBeNull();
+  });
+
+  it('shows the completed and total subtask counts', () => {
+    const subTasks = Array.from({ length: 5 }, (_, index) => ({
+      id: index + 1, title: `Adım ${index + 1}`, isCompleted: index < 3
+    }));
+    const pending = task({ id: 'pending', subTasks });
+    visibleTasks.set([pending, task({ id: 'done', isCompleted: true })]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.subtask-toggle')?.textContent).toContain('3/5');
+    expect(root.querySelector('.card-done .subtask-toggle')?.textContent).toContain('0/0');
+
+    visibleTasks.set([{ ...pending, subTasks: subTasks.map(item => ({ ...item, isCompleted: true })) }]);
+    fixture.detectChanges();
+    expect(root.querySelector('.subtask-toggle')?.textContent).toContain('5/5');
   });
 
   it('restricts team task controls to authorized members', () => {

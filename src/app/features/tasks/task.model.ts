@@ -8,4 +8,5 @@ export interface TaskItem {
   userId: number;
   teamId?: string | null;
   assignedTo?: string;
+  subTasks: { id: number; title: string; isCompleted: boolean }[];
 }

@@ -11,7 +11,7 @@ export function session(username = 'test-user') {
 export function task(overrides: Partial<TaskItem> = {}): TaskItem {
   return {
     id: 'test-task', title: 'Test görevi', description: '', priority: 2,
-    userId: 1, isCompleted: false, teamId: null, ...overrides
+    userId: 1, isCompleted: false, teamId: null, subTasks: [], ...overrides
   };
 }
 

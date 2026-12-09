@@ -130,11 +130,11 @@
 
 @if (taskService.undoableDeletions().length) {
   <div class="task-undo-stack">
-    @for (deletion of taskService.undoableDeletions(); track deletion.task.id) {
+    @for (deletion of taskService.undoableDeletions(); track deletion.task.id + '-' + (deletion.subTask?.id ?? '')) {
       <div class="task-undo-bar">
-        <p role="status"><strong>{{ deletion.task.title }}</strong> silindi.</p>
-        <button type="button" (click)="taskService.undoDeleteTask(deletion.task.id)"
-          [attr.aria-label]="deletion.task.title + ' görevini geri al'">
+        <p role="status"><strong>{{ deletion.subTask?.title ?? deletion.task.title }}</strong> silindi.</p>
+        <button type="button" (click)="taskService.undoDeleteTask(deletion.task.id, deletion.subTask?.id)"
+          [attr.aria-label]="(deletion.subTask?.title ?? deletion.task.title) + (deletion.subTask ? ' alt görevini geri al' : ' görevini geri al')">
           Geri al
         </button>
         <span class="task-undo-progress" aria-hidden="true">
@@ -176,6 +176,33 @@
         <div *ngIf="task.dueDate" class="k-card-footer">
           <span class="card-date">📅 {{ task.dueDate | date:'dd.MM.yyyy' }}</span>
         </div>
+        <button type="button" class="subtask-toggle" [attr.aria-expanded]="openSubTasksId() === task.id"
+          (click)="toggleSubTasks(task.id)">
+          <span aria-hidden="true">{{ openSubTasksId() === task.id ? '▾' : '▸' }}</span> Alt görevler {{ completedSubTaskCount(task) }}/{{ task.subTasks?.length ?? 0 }}
+        </button>
+        <div *ngIf="openSubTasksId() === task.id" class="subtask-list" [id]="'subtasks-' + task.id">
+          <div *ngFor="let subTask of task.subTasks ?? []" class="k-card subtask-item" [class.card-done]="subTask.isCompleted">
+            <div class="k-card-header">
+              <button type="button" class="task-completion-btn" [class.task-completion-btn-undo]="subTask.isCompleted"
+                [attr.aria-label]="subTask.isCompleted ? 'Alt görevin tamamlanmasını geri al' : 'Alt görevi tamamla'"
+                [disabled]="!taskService.canComplete(task)"
+                (click)="taskService.setSubTaskCompletion(task, subTask.id, !subTask.isCompleted)">
+                <span aria-hidden="true">{{ subTask.isCompleted ? '↶' : '✓' }}</span>
+              </button>
+              <h4 [class.subtask-completed]="subTask.isCompleted">{{ subTask.title }}</h4>
+              <button *ngIf="canDeleteTask(task)" type="button" class="delete-btn" aria-label="Alt görevi sil" title="Alt görevi sil"
+                (click)="taskService.deleteSubTask(task, subTask.id)">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <form *ngIf="canDeleteTask(task)" class="subtask-form" (ngSubmit)="addSubTask(task)">
+            <input name="subTaskTitle" [(ngModel)]="newSubTaskTitle" maxlength="120" required placeholder="Yeni alt görev" aria-label="Yeni alt görev" />
+            <button type="submit" class="btn-primary btn-small">Ekle</button>
+          </form>
+        </div>
       </div>
       <div *ngIf="taskService.todoTasks().length === 0" class="empty-state">Bekleyen görev yok.</div>
     </div>
@@ -208,6 +235,33 @@
           <span class="card-date" style="color: #de350b; font-weight: 700;">
             ⚠️ {{ task.dueDate | date:'dd.MM.yyyy' }}
           </span>
+        </div>
+        <button type="button" class="subtask-toggle" [attr.aria-expanded]="openSubTasksId() === task.id"
+          (click)="toggleSubTasks(task.id)">
+          <span aria-hidden="true">{{ openSubTasksId() === task.id ? '▾' : '▸' }}</span> Alt görevler {{ completedSubTaskCount(task) }}/{{ task.subTasks?.length ?? 0 }}
+        </button>
+        <div *ngIf="openSubTasksId() === task.id" class="subtask-list" [id]="'subtasks-' + task.id">
+          <div *ngFor="let subTask of task.subTasks ?? []" class="k-card subtask-item" [class.card-done]="subTask.isCompleted">
+            <div class="k-card-header">
+              <button type="button" class="task-completion-btn" [class.task-completion-btn-undo]="subTask.isCompleted"
+                [attr.aria-label]="subTask.isCompleted ? 'Alt görevin tamamlanmasını geri al' : 'Alt görevi tamamla'"
+                [disabled]="!taskService.canComplete(task)"
+                (click)="taskService.setSubTaskCompletion(task, subTask.id, !subTask.isCompleted)">
+                <span aria-hidden="true">{{ subTask.isCompleted ? '↶' : '✓' }}</span>
+              </button>
+              <h4 [class.subtask-completed]="subTask.isCompleted">{{ subTask.title }}</h4>
+              <button *ngIf="canDeleteTask(task)" type="button" class="delete-btn" aria-label="Alt görevi sil" title="Alt görevi sil"
+                (click)="taskService.deleteSubTask(task, subTask.id)">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <form *ngIf="canDeleteTask(task)" class="subtask-form" (ngSubmit)="addSubTask(task)">
+            <input name="subTaskTitle" [(ngModel)]="newSubTaskTitle" maxlength="120" required placeholder="Yeni alt görev" aria-label="Yeni alt görev" />
+            <button type="submit" class="btn-primary btn-small">Ekle</button>
+          </form>
         </div>
       </div>
       <div *ngIf="taskService.failedTasks().length === 0" class="empty-state">Süresi geçmiş görev yok.</div>
@@ -242,6 +296,33 @@
         </div>
         <div *ngIf="task.dueDate" class="k-card-footer">
           <span class="card-date">📅 {{ task.dueDate | date:'dd.MM.yyyy' }}</span>
+        </div>
+        <button type="button" class="subtask-toggle" [attr.aria-expanded]="openSubTasksId() === task.id"
+          (click)="toggleSubTasks(task.id)">
+          <span aria-hidden="true">{{ openSubTasksId() === task.id ? '▾' : '▸' }}</span> Alt görevler {{ completedSubTaskCount(task) }}/{{ task.subTasks?.length ?? 0 }}
+        </button>
+        <div *ngIf="openSubTasksId() === task.id" class="subtask-list" [id]="'subtasks-' + task.id">
+          <div *ngFor="let subTask of task.subTasks ?? []" class="k-card subtask-item" [class.card-done]="subTask.isCompleted">
+            <div class="k-card-header">
+              <button type="button" class="task-completion-btn" [class.task-completion-btn-undo]="subTask.isCompleted"
+                [attr.aria-label]="subTask.isCompleted ? 'Alt görevin tamamlanmasını geri al' : 'Alt görevi tamamla'"
+                [disabled]="!taskService.canComplete(task)"
+                (click)="taskService.setSubTaskCompletion(task, subTask.id, !subTask.isCompleted)">
+                <span aria-hidden="true">{{ subTask.isCompleted ? '↶' : '✓' }}</span>
+              </button>
+              <h4 [class.subtask-completed]="subTask.isCompleted">{{ subTask.title }}</h4>
+              <button *ngIf="canDeleteTask(task)" type="button" class="delete-btn" aria-label="Alt görevi sil" title="Alt görevi sil"
+                (click)="taskService.deleteSubTask(task, subTask.id)">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <form *ngIf="canDeleteTask(task)" class="subtask-form" (ngSubmit)="addSubTask(task)">
+            <input name="subTaskTitle" [(ngModel)]="newSubTaskTitle" maxlength="120" required placeholder="Yeni alt görev" aria-label="Yeni alt görev" />
+            <button type="submit" class="btn-primary btn-small">Ekle</button>
+          </form>
         </div>
       </div>
       <div *ngIf="taskService.doneTasks().length === 0" class="empty-state">Henüz tamamlanan görev yok.</div>

@@ -114,6 +114,50 @@ describe('TaskService', () => {
     expect(tasks.tasks()).toEqual([saved]);
   });
 
+  it('saves subtasks only for authorized tasks and keeps the draft on failure', () => {
+    const personal = task();
+    const teamTask = task({ teamId: roster.id });
+    const saved = vi.fn();
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    tasks.addSubTask(teamTask, 'Adım', saved);
+    http.expectNone(`${apiUrl}/${teamTask.id}/subtasks`);
+
+    tasks.addSubTask(personal, '  Adım  ', saved);
+    const request = http.expectOne({ method: 'POST', url: `${apiUrl}/${personal.id}/subtasks` });
+    expect(request.request.body).toEqual({ title: 'Adım' });
+    request.flush({ message: 'Kaydedilemedi' }, { status: 400, statusText: 'Bad Request' });
+    expect(saved).not.toHaveBeenCalled();
+
+    tasks.addSubTask(personal, 'Adım', saved);
+    http.expectOne({ method: 'POST', url: `${apiUrl}/${personal.id}/subtasks` }).flush({});
+    expect(saved).toHaveBeenCalledOnce();
+    http.expectOne({ method: 'GET', url: apiUrl }).flush([personal]);
+  });
+
+  it('lets manageable subtasks be restored for ten seconds before deleting', () => {
+    vi.useFakeTimers();
+    const personal = task({ subTasks: [{ id: 1, title: 'Adım', isCompleted: false }] });
+    const teamTask = task({ teamId: roster.id });
+    tasks.tasks.set([personal]);
+    tasks.deleteSubTask(teamTask, 1);
+    http.expectNone(`${apiUrl}/${teamTask.id}/subtasks/1`);
+
+    tasks.deleteSubTask(personal, 1);
+    expect(tasks.visibleTasks()[0].subTasks).toEqual([]);
+    expect(tasks.undoableDeletions()[0].subTask?.title).toBe('Adım');
+    vi.advanceTimersByTime(9_000);
+    tasks.undoDeleteTask(personal.id, 1);
+    expect(tasks.visibleTasks()[0].subTasks).toEqual(personal.subTasks);
+    vi.advanceTimersByTime(1_000);
+    http.expectNone({ method: 'DELETE', url: `${apiUrl}/${personal.id}/subtasks/1` });
+
+    tasks.deleteSubTask(personal, 1);
+    vi.advanceTimersByTime(10_000);
+    http.expectOne({ method: 'DELETE', url: `${apiUrl}/${personal.id}/subtasks/1` }).flush(null);
+    http.expectOne({ method: 'GET', url: apiUrl }).flush([{ ...personal, subTasks: [] }]);
+    expect(tasks.visibleTasks()[0].subTasks).toEqual([]);
+  });
+
   it('updates completion for the assignee or a manager and refreshes after a rejected change', () => {
     const assigned = task({ teamId: roster.id, assignedTo: 'TEST-USER' });
     const url = `${apiUrl}/${assigned.id}/completion`;
@@ -175,5 +219,19 @@ describe('TaskService', () => {
     http.expectOne({ method: 'DELETE', url: `${apiUrl}/${other.id}` }).flush(null);
     http.expectOne(apiUrl).flush([completed]);
     expect(tasks.visibleTasks()).toEqual([completed]);
+  });
+
+  it('cancels a pending subtask deletion when its parent is deleted', () => {
+    vi.useFakeTimers();
+    const parent = task({ subTasks: [{ id: 1, title: 'Adım', isCompleted: false }] });
+    tasks.tasks.set([parent]);
+    tasks.deleteSubTask(parent, 1);
+    tasks.deleteTask(parent.id);
+    expect(tasks.undoableDeletions()).toHaveLength(1);
+    tasks.undoDeleteTask(parent.id);
+    expect(tasks.visibleTasks()).toEqual([parent]);
+    vi.advanceTimersByTime(10_000);
+    http.expectNone({ method: 'DELETE', url: `${apiUrl}/${parent.id}/subtasks/1` });
+    http.expectNone({ method: 'DELETE', url: `${apiUrl}/${parent.id}` });
   });
 });

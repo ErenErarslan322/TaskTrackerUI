@@ -359,6 +359,19 @@ h1, h2, h3, h4, p { margin: 0; }
 .task-completion-btn-undo:hover:not(:disabled) { background: #ebecf0; }
 .task-completion-btn:focus-visible, .k-card-header .delete-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .task-completion-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.subtask-toggle { margin-top: 12px; padding: 2px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.subtask-toggle:focus-visible, .subtask-form button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.subtask-list { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.subtask-item { margin-left: 8px; padding: 12px; border: 1px solid var(--border-color); box-shadow: 0 1px 2px rgba(9, 30, 66, 0.08); }
+.subtask-item .task-completion-btn { border-color: var(--border-color); background: white; color: var(--text-muted); }
+.subtask-item.card-done { opacity: 1; border-color: #9ecbb8; background: #e3fcef; }
+.subtask-item.card-done .task-completion-btn { border-color: #006644; background: #006644; color: white; }
+.subtask-item.card-done .task-completion-btn:hover:not(:disabled) { background: #00875a; }
+.subtask-item .k-card-header { margin-bottom: 0; }
+.subtask-item .k-card-header h4 { font-size: 13px; }
+.subtask-item .k-card-header h4.subtask-completed { color: #006644; text-decoration: line-through; }
+.subtask-form { display: flex; gap: 6px; }
+.subtask-form input { min-width: 0; flex: 1; }
 .task-undo-stack { position: fixed; bottom: 20px; right: 20px; z-index: 12; display: grid; gap: 8px; width: min(360px, calc(100% - 40px)); max-height: 45vh; overflow-y: auto; }
 .task-undo-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; padding: 12px 14px 16px; border-radius: 8px; background: #a61b29; color: white; }
 .task-undo-bar p { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }

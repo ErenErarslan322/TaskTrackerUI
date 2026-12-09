@@ -40,6 +40,8 @@ export class TasksComponent {
   newTaskDescription = '';
   newTaskPriority = 2;
   newTaskDueDate = '';
+  openSubTasksId = signal<string | null>(null);
+  newSubTaskTitle = '';
 
   activeTeam = computed(() => {
     const scope = this.taskService.selectedScope();
@@ -167,6 +169,19 @@ export class TasksComponent {
   canDeleteTask(task: TaskItem): boolean {
     if (!this.activeTeam()) return true;
     return this.canAssignTasks();
+  }
+
+  toggleSubTasks(taskId: string) {
+    this.openSubTasksId.update(current => current === taskId ? null : taskId);
+    this.newSubTaskTitle = '';
+  }
+
+  completedSubTaskCount(task: TaskItem): number {
+    return task.subTasks?.filter(subTask => subTask.isCompleted).length ?? 0;
+  }
+
+  addSubTask(task: TaskItem) {
+    this.taskService.addSubTask(task, this.newSubTaskTitle, () => this.newSubTaskTitle = '');
   }
 
   changeMonth(delta: number) {

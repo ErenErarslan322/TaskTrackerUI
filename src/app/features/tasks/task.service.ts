@@ -10,6 +10,7 @@ const TASK_DELETE_UNDO_MS = 10_000;
 
 interface PendingTaskDeletion {
   task: TaskItem;
+  subTask?: TaskItem['subTasks'][number];
   expiresAt: number;
   timer: number;
   remainingMs: WritableSignal<number>;
@@ -25,8 +26,13 @@ export class TaskService {
 
   tasks = signal<TaskItem[]>([]);
   readonly visibleTasks = computed(() => {
-    const hiddenIds = new Set(this.pendingDeletions().map(deletion => deletion.task.id));
-    return this.tasks().filter(task => !hiddenIds.has(task.id));
+    const deletions = this.pendingDeletions();
+    return this.tasks()
+      .filter(task => !deletions.some(deletion => deletion.task.id === task.id && !deletion.subTask))
+      .map(task => {
+        const hiddenIds = new Set(deletions.filter(deletion => deletion.task.id === task.id && deletion.subTask).map(deletion => deletion.subTask!.id));
+        return hiddenIds.size ? { ...task, subTasks: task.subTasks.filter(subTask => !hiddenIds.has(subTask.id)) } : task;
+      });
   });
   readonly undoableDeletions = computed(() => this.pendingDeletions().filter(deletion => deletion.remainingMs() > 0));
   searchText = computed(() => this.pageSearch.queryFor('tasks'));
@@ -119,6 +125,34 @@ export class TaskService {
     });
   }
 
+  addSubTask(task: TaskItem, title: string, onSuccess: () => void) {
+    if (!title.trim() || !this.canManageTask(task)) return;
+    this.api.addSubTask(task.id, title.trim()).subscribe({
+      next: () => {
+        onSuccess();
+        this.loadTasks();
+      },
+      error: err => window.alert(err.error?.message ?? 'Alt görev eklenemedi.')
+    });
+  }
+
+  setSubTaskCompletion(task: TaskItem, subTaskId: number, isCompleted: boolean) {
+    if (!this.canComplete(task)) return;
+    this.api.setSubTaskCompletion(task.id, subTaskId, isCompleted).subscribe({
+      next: () => this.loadTasks(),
+      error: err => {
+        this.loadTasks();
+        window.alert(err.error?.message ?? 'Alt görevin durumu değiştirilemedi.');
+      }
+    });
+  }
+
+  deleteSubTask(task: TaskItem, subTaskId: number) {
+    if (!this.canManageTask(task)) return;
+    const subTask = task.subTasks?.find(item => item.id === subTaskId);
+    if (subTask) this.queueDeletion(task, subTask);
+  }
+
   toggleComplete(task: TaskItem) {
     if (!this.canComplete(task)) return;
     this.api.setCompletion(task.id, !task.isCompleted).subscribe({
@@ -138,10 +172,23 @@ export class TaskService {
     return !!team && (this.teamService.canManage(team) || task.assignedTo?.toLowerCase() === username);
   }
 
+  canManageTask(task: TaskItem): boolean {
+    if (!task.teamId) return true;
+    const team = this.teamService.myTeams().find(item => item.id === task.teamId);
+    return !!team && this.teamService.canManage(team);
+  }
+
   deleteTask(id: string) {
     const task = this.visibleTasks().find(item => item.id === id);
+    if (!task) return;
+    this.pendingDeletions().filter(deletion => deletion.task.id === id && deletion.subTask)
+      .forEach(deletion => this.removePendingDeletion(deletion));
+    this.queueDeletion(task);
+  }
+
+  private queueDeletion(task: TaskItem, subTask?: TaskItem['subTasks'][number]) {
     const user = this.authService.currentUser();
-    if (!task || !user) return;
+    if (!user) return;
 
     const expiresAt = Date.now() + TASK_DELETE_UNDO_MS;
     const remainingMs = signal(TASK_DELETE_UNDO_MS);
@@ -155,27 +202,32 @@ export class TaskService {
       if (remainingMs() > 0) return;
 
       window.clearInterval(timer);
-      this.api.delete(id).subscribe({
+      const request = subTask ? this.api.deleteSubTask(task.id, subTask.id) : this.api.delete(task.id);
+      request.subscribe({
         next: () => {
           if (!this.pendingDeletions().includes(deletion)) return;
-          this.tasks.update(tasks => tasks.filter(item => item.id !== id));
+          this.tasks.update(tasks => subTask
+            ? tasks.map(item => item.id === task.id
+              ? { ...item, subTasks: item.subTasks.filter(child => child.id !== subTask.id) }
+              : item)
+            : tasks.filter(item => item.id !== task.id));
           this.removePendingDeletion(deletion);
           this.loadTasks();
         },
         error: err => {
           if (!this.pendingDeletions().includes(deletion)) return;
           this.removePendingDeletion(deletion);
-          window.alert(err.error?.message ?? 'Görev silinemedi.');
+          window.alert(err.error?.message ?? (subTask ? 'Alt görev silinemedi.' : 'Görev silinemedi.'));
         }
       });
     }, 100);
 
-    const deletion = { task, expiresAt, timer, remainingMs };
+    const deletion = { task, subTask, expiresAt, timer, remainingMs };
     this.pendingDeletions.update(deletions => [...deletions, deletion]);
   }
 
-  undoDeleteTask(id: string) {
-    const deletion = this.pendingDeletions().find(item => item.task.id === id);
+  undoDeleteTask(id: string, subTaskId?: number) {
+    const deletion = this.pendingDeletions().find(item => item.task.id === id && item.subTask?.id === subTaskId);
     if (deletion && Date.now() < deletion.expiresAt) this.removePendingDeletion(deletion);
   }
 
