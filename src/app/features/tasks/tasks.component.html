@@ -1,35 +1,20 @@
 <div class="board-header-section" style="padding-bottom: 12px;">
-  <!-- BAŞLIK VE GÖRÜNÜM SEKMELERİ -->
-  <div class="board-title-row" style="margin-bottom: 16px;">
-    <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-      <h1>Görev Panosu <span>📝</span></h1>
-
-      <!-- KİŞİSEL / TAKIM SEÇİCİ -->
-      <div class="scope-switcher">
-        <button
-          class="scope-pill"
-          [class.active]="taskService.selectedScope() === 'personal'"
-          (click)="selectScope('personal')">
-          👤 Kişisel
-        </button>
-        <button
-          *ngFor="let team of teamService.myTeams()"
-          class="scope-pill"
-          [class.active]="taskService.selectedScope() === team.id"
-          (click)="selectScope(team.id)">
-          👥 {{ team.name }}
-        </button>
-      </div>
-    </div>
-
-    <!-- PANO / TAKVİM GEÇİŞİ -->
-    <div class="view-tabs">
-      <a href="javascript:void(0)" [class.active]="viewMode() === 'board'" (click)="viewMode.set('board')">
-        📋 Pano Görünümü
-      </a>
-      <a href="javascript:void(0)" [class.active]="viewMode() === 'calendar'" (click)="viewMode.set('calendar')">
-        📅 Takvim Görünümü
-      </a>
+  <div class="board-title-row">
+    <div class="view-tabs" role="group" aria-label="Görev görünümü">
+      <button type="button" title="Pano görünümü" aria-label="Pano görünümü"
+        [class.active]="viewMode() === 'board'" [attr.aria-pressed]="viewMode() === 'board'" (click)="viewMode.set('board')">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M8 7v7M12 7v4M16 7v9"/>
+        </svg>
+      </button>
+      <button type="button" title="Takvim görünümü" aria-label="Takvim görünümü"
+        [class.active]="viewMode() === 'calendar'" [attr.aria-pressed]="viewMode() === 'calendar'" (click)="viewMode.set('calendar')">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2"/>
+          <path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 17h2M14 17h2"/>
+        </svg>
+      </button>
     </div>
   </div>
 
@@ -83,7 +68,7 @@
   <form (ngSubmit)="addTask()" class="task-dialog-form">
     <div class="task-dialog-header">
       <div>
-        <h2 id="task-dialog-title">{{ activeTeam() ? 'Takıma Görev Ekle' : 'Kişisel Görev Ekle' }}</h2>
+        <h2 id="task-dialog-title">{{ editingTask() ? 'Görevi Düzenle' : activeTeam() ? 'Takıma Görev Ekle' : 'Kişisel Görev Ekle' }}</h2>
         <p>Görev ayrıntılarını doldur.</p>
       </div>
       <button type="button" class="task-dialog-close" (click)="closeTaskDialog()" aria-label="Pencereyi kapat">×</button>
@@ -101,8 +86,8 @@
 
     <div class="task-dialog-row">
       <label class="task-dialog-field">
-        <span>Son teslim tarihi <small>İsteğe bağlı</small></span>
-        <input type="date" name="dueDate" [(ngModel)]="newTaskDueDate" [min]="todayDate" />
+        <span>Son teslim tarihi <small>{{ editingTask() ? 'Düzenlenemez' : 'İsteğe bağlı' }}</small></span>
+        <input type="date" name="dueDate" [(ngModel)]="newTaskDueDate" [min]="todayDate" [disabled]="!!editingTask()" />
       </label>
       <label class="task-dialog-field">
         <span>Öncelik</span>
@@ -117,13 +102,14 @@
     <label *ngIf="activeTeam()" class="task-dialog-field">
       <span>Atanacak üye</span>
       <select name="assignee" [ngModel]="newTaskAssignee()" (ngModelChange)="newTaskAssignee.set($event)" title="Görev Atanacak Üye">
+        <option *ngIf="editingTask()?.assignedTo && !canAssignTo(editingTask()?.assignedTo)" [value]="editingTask()!.assignedTo">{{ editingTask()!.assignedTo }}</option>
         <option *ngFor="let member of assignableMembers()" [value]="member.name">{{ member.name }}</option>
       </select>
     </label>
 
     <div class="task-dialog-actions">
       <button type="button" class="filter-btn" (click)="closeTaskDialog()">Vazgeç</button>
-      <button type="submit" class="btn-primary btn-small">Görev Ekle</button>
+      <button type="submit" class="btn-primary btn-small">{{ editingTask() ? 'Kaydet' : 'Görev Ekle' }}</button>
     </div>
   </form>
 </dialog>
@@ -159,6 +145,9 @@
             <span aria-hidden="true">✓</span>
           </button>
           <h4>{{ task.title }}</h4>
+          <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi düzenle" title="Görevi düzenle" (click)="editTask(task)" class="edit-btn">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5Z"/></svg>
+          </button>
           <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi sil" title="Görevi sil" (click)="taskService.deleteTask(task.id)" class="delete-btn">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
@@ -217,6 +206,9 @@
       <div *ngFor="let task of taskService.failedTasks()" class="k-card card-failed">
         <div class="k-card-header">
           <h4>{{ task.title }}</h4>
+          <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi düzenle" title="Görevi düzenle" (click)="editTask(task)" class="edit-btn">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5Z"/></svg>
+          </button>
           <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi sil" title="Görevi sil" (click)="taskService.deleteTask(task.id)" class="delete-btn">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
@@ -280,6 +272,9 @@
             <span aria-hidden="true">↶</span>
           </button>
           <h4 style="text-decoration: line-through; color: #a0aec0;">{{ task.title }}</h4>
+          <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi düzenle" title="Görevi düzenle" (click)="editTask(task)" class="edit-btn">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5Z"/></svg>
+          </button>
           <button *ngIf="canDeleteTask(task)" type="button" aria-label="Görevi sil" title="Görevi sil" (click)="taskService.deleteTask(task.id)" class="delete-btn">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
@@ -377,6 +372,9 @@
           <span class="cal-task-title" [style.text-decoration]="task.isCompleted ? 'line-through' : 'none'">
             {{ task.title }}
           </span>
+          <button *ngIf="canDeleteTask(task)" type="button" class="edit-btn" aria-label="Görevi düzenle" title="Görevi düzenle" (click)="$event.stopPropagation(); editTask(task)">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5Z"/></svg>
+          </button>
         </div>
       </div>
     </div>
@@ -393,6 +391,9 @@
            [style.cursor]="taskService.canToggleComplete(task) ? 'pointer' : 'default'">
         <span *ngIf="task.assignedTo" class="cal-avatar">{{ task.assignedTo.charAt(0).toUpperCase() }}</span>
         <span>{{ task.title }}</span>
+        <button *ngIf="canDeleteTask(task)" type="button" class="edit-btn" aria-label="Görevi düzenle" title="Görevi düzenle" (click)="$event.stopPropagation(); editTask(task)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5Z"/></svg>
+        </button>
       </div>
     </div>
   </div>

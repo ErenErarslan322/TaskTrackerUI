@@ -40,6 +40,7 @@ export class TasksComponent {
   newTaskDescription = '';
   newTaskPriority = 2;
   newTaskDueDate = '';
+  editingTask = signal<TaskItem | null>(null);
   openSubTasksId = signal<string | null>(null);
   newSubTaskTitle = '';
 
@@ -123,16 +124,34 @@ export class TasksComponent {
     return formatDateKey(new Date());
   }
 
-  selectScope(scope: string) {
-    this.taskService.setScope(scope);
+  openTaskDialog() {
+    this.editingTask.set(null);
+    this.newTaskTitle = '';
+    this.newTaskDescription = '';
+    this.newTaskPriority = 2;
+    this.newTaskDueDate = '';
+    this.newTaskAssignee.set(this.assignableMembers()[0]?.name ?? this.authService.currentUser());
+    this.taskDialog?.nativeElement.showModal();
   }
 
-  openTaskDialog() {
+  canAssignTo(name: string | undefined): boolean {
+    return this.assignableMembers().some(member => member.name === name);
+  }
+
+  editTask(task: TaskItem) {
+    if (!this.taskService.canManageTask(task)) return;
+    this.editingTask.set(task);
+    this.newTaskTitle = task.title;
+    this.newTaskDescription = task.description;
+    this.newTaskPriority = task.priority;
+    this.newTaskDueDate = task.dueDate?.split('T')[0] ?? '';
+    this.newTaskAssignee.set(task.assignedTo ?? this.authService.currentUser());
     this.taskDialog?.nativeElement.showModal();
   }
 
   closeTaskDialog() {
     this.taskDialog?.nativeElement.close?.();
+    this.editingTask.set(null);
   }
 
   onTaskDialogClick(event: MouseEvent) {
@@ -141,24 +160,24 @@ export class TasksComponent {
 
   addTask() {
     if (!this.newTaskTitle.trim()) return;
+    const editing = this.editingTask();
     const assignee = this.newTaskAssignee();
     if (!this.canAssignTasks() ||
-        (this.activeTeam() && !this.assignableMembers().some(member => member.name === assignee))) {
+        (this.activeTeam() && !this.canAssignTo(assignee) && assignee !== editing?.assignedTo)) {
       return;
     }
 
-    if (this.newTaskDueDate && this.newTaskDueDate < this.todayDate) {
+    if (!editing && this.newTaskDueDate && this.newTaskDueDate < this.todayDate) {
       alert('Geçmiş bir tarih seçemezsiniz!');
       return;
     }
 
-    this.taskService.addTask(
-      this.newTaskTitle,
-      this.newTaskPriority,
-      this.newTaskDueDate,
-      assignee,
-      this.newTaskDescription
-    );
+    if (editing) {
+      this.taskService.updateTask(editing, this.newTaskTitle, this.newTaskPriority,
+        assignee, this.newTaskDescription, () => this.closeTaskDialog());
+      return;
+    }
+    this.taskService.addTask(this.newTaskTitle, this.newTaskPriority, this.newTaskDueDate, assignee, this.newTaskDescription);
     this.newTaskTitle = '';
     this.newTaskDescription = '';
     this.newTaskPriority = 2;

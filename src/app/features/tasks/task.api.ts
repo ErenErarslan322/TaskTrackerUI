@@ -25,6 +25,10 @@ export class TaskApi {
     return this.http.post<TaskItem>(this.url, task);
   }
 
+  update(id: string, task: NewTask) {
+    return this.http.put(`${this.url}/${id}`, task);
+  }
+
   setCompletion(id: string, isCompleted: boolean) {
     return this.http.patch(`${this.url}/${id}/completion`, { isCompleted });
   }

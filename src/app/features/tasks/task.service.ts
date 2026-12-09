@@ -125,6 +125,24 @@ export class TaskService {
     });
   }
 
+  updateTask(task: TaskItem, title: string, priority: number, assignedTo: string, description: string, onSuccess: () => void) {
+    if (!title.trim() || !this.canManageTask(task)) return;
+    this.api.update(task.id, {
+      title: title.trim(),
+      description: description.trim(),
+      dueDate: task.dueDate ?? null,
+      priority: Number(priority),
+      teamId: task.teamId ?? null,
+      assignedTo: assignedTo || null
+    }).subscribe({
+      next: () => {
+        onSuccess();
+        this.loadTasks();
+      },
+      error: err => window.alert(err.error?.message ?? 'Görev düzenlenemedi.')
+    });
+  }
+
   addSubTask(task: TaskItem, title: string, onSuccess: () => void) {
     if (!title.trim() || !this.canManageTask(task)) return;
     this.api.addSubTask(task.id, title.trim()).subscribe({

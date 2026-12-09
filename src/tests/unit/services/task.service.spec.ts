@@ -114,6 +114,23 @@ describe('TaskService', () => {
     expect(tasks.tasks()).toEqual([saved]);
   });
 
+  it('updates only manageable tasks and refreshes after a successful save', () => {
+    const item = task({ teamId: roster.id, isCompleted: true, dueDate: '2030-05-20T00:00:00' });
+    const saved = vi.fn();
+    tasks.updateTask(item, ' Yeni ', 2, 'test-member', ' Açıklama ', saved);
+    http.expectNone({ method: 'PUT', url: `${apiUrl}/${item.id}` });
+    canManage.mockReturnValue(true);
+    tasks.updateTask(item, ' Yeni ', 2, 'test-member', ' Açıklama ', saved);
+    const request = http.expectOne({ method: 'PUT', url: `${apiUrl}/${item.id}` });
+    expect(request.request.body).toEqual({
+      title: 'Yeni', description: 'Açıklama', dueDate: item.dueDate, priority: 2,
+      teamId: roster.id, assignedTo: 'test-member'
+    });
+    request.flush(null);
+    expect(saved).toHaveBeenCalledOnce();
+    http.expectOne({ method: 'GET', url: apiUrl }).flush([{ ...item, title: 'Yeni' }]);
+  });
+
   it('saves subtasks only for authorized tasks and keeps the draft on failure', () => {
     const personal = task();
     const teamTask = task({ teamId: roster.id });

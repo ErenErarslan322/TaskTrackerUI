@@ -22,6 +22,7 @@ describe('TasksComponent', () => {
   const visibleTasks = signal<TaskItem[]>([]);
   const allowTeamManagement = signal(false);
   const addTask = vi.fn();
+  const updateTask = vi.fn();
   const toggleComplete = vi.fn();
   const addSubTask = vi.fn();
   const setSubTaskCompletion = vi.fn();
@@ -36,6 +37,7 @@ describe('TasksComponent', () => {
     visibleTasks.set([]);
     allowTeamManagement.set(false);
     addTask.mockClear();
+    updateTask.mockClear();
     toggleComplete.mockClear();
     addSubTask.mockReset();
     setSubTaskCompletion.mockClear();
@@ -50,7 +52,7 @@ describe('TasksComponent', () => {
           todoTasks: computed(() => visibleTasks().filter(item => !item.isCompleted)),
           doneTasks: computed(() => visibleTasks().filter(item => item.isCompleted)),
           failedTasks: () => [], selectedMemberFilter: signal('ALL'), activeFilter: signal(null),
-          searchText: () => '', isOverdue: () => false, addTask, toggleComplete, addSubTask,
+          searchText: () => '', isOverdue: () => false, addTask, updateTask, toggleComplete, addSubTask,
           setSubTaskCompletion, deleteSubTask, undoableDeletions: () => [],
           canManageTask: (item: TaskItem) => !item.teamId || allowTeamManagement(),
           canComplete: (item: TaskItem) => !item.teamId || item.assignedTo === 'test-member',
@@ -71,6 +73,7 @@ describe('TasksComponent', () => {
 
   it('places dated tasks in the correct calendar cell and keeps undated tasks separate', () => {
     const page = fixture.componentInstance;
+    expect((fixture.nativeElement as HTMLElement).querySelector('.scope-switcher')).toBeNull();
     visibleTasks.set([task({ id: 'due', dueDate: '2030-05-20T00:00:00' }), task({ id: 'undated' })]);
     expect(page.currentMonthLabel()).toBe('Mayıs 2030');
     expect(page.calendarDays()).toHaveLength(42);
@@ -80,7 +83,11 @@ describe('TasksComponent', () => {
     expect(page.undatedTasks().map(item => item.id)).toEqual(['undated']);
 
     const root = fixture.nativeElement as HTMLElement;
-    root.querySelectorAll<HTMLElement>('.view-tabs a')[1].click();
+    expect(root.querySelector('h1')).toBeNull();
+    const viewButtons = root.querySelectorAll<HTMLButtonElement>('.view-tabs button');
+    expect([...viewButtons].map(button => button.getAttribute('aria-label'))).toEqual(['Pano görünümü', 'Takvim görünümü']);
+    expect([...viewButtons].every(button => button.querySelector('svg') && !button.textContent?.trim())).toBe(true);
+    viewButtons[1].click();
     fixture.detectChanges();
     expect(root.querySelectorAll('.calendar-cell')).toHaveLength(42);
     page.changeMonth(1);
@@ -118,6 +125,32 @@ describe('TasksComponent', () => {
     root.querySelector<HTMLButtonElement>('.add-task-container button')!.click();
     expect(showModal).toHaveBeenCalledOnce();
     expect(dialog.querySelector<HTMLInputElement>('input[name="title"]')).not.toBeNull();
+  });
+
+  it('edits a card using its current values and keeps the form open until save succeeds', async () => {
+    const item = task({ title: 'Eski başlık', description: 'Açıklama', dueDate: '2030-05-20T00:00:00', priority: 3 });
+    visibleTasks.set([item]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const dialog = root.querySelector<HTMLDialogElement>('.task-dialog')!;
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    root.querySelector<HTMLButtonElement>('.kanban-column .edit-btn')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.newTaskTitle).toBe('Eski başlık');
+    expect(fixture.componentInstance.newTaskDueDate).toBe('2030-05-20');
+    expect(dialog.querySelector<HTMLInputElement>('input[name="dueDate"]')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('.kanban-column .edit-btn')?.querySelector('svg')).not.toBeNull();
+    fixture.componentInstance.newTaskTitle = 'Yeni başlık';
+    fixture.componentInstance.newTaskDueDate = '2030-05-21';
+    fixture.componentInstance.addTask();
+    expect(updateTask).toHaveBeenCalledWith(item, 'Yeni başlık', 3, 'test-member', 'Açıklama', expect.any(Function));
+    expect(dialog.close).not.toHaveBeenCalled();
+    updateTask.mock.calls[0][5]();
+    expect(dialog.close).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.editingTask()).toBeNull();
   });
 
   it('opens subtasks in each board column and submits a new title', () => {
@@ -185,7 +218,7 @@ describe('TasksComponent', () => {
 
   it('restricts team task controls to authorized members', () => {
     const page = fixture.componentInstance;
-    page.selectScope(roster.id);
+    page.taskService.setScope(roster.id);
     visibleTasks.set([
       task({ id: 'other', teamId: roster.id, assignedTo: 'test-owner' }),
       task({ id: 'own', teamId: roster.id, assignedTo: 'test-member' })
@@ -194,6 +227,7 @@ describe('TasksComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.add-task-container')).toBeNull();
     expect(root.querySelectorAll('.delete-btn')).toHaveLength(0);
+    expect(root.querySelectorAll('.edit-btn')).toHaveLength(0);
     root.querySelector<HTMLButtonElement>('.subtask-toggle')!.click();
     fixture.detectChanges();
     expect(root.querySelector('.subtask-form')).toBeNull();
@@ -206,13 +240,14 @@ describe('TasksComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('.add-task-container')).not.toBeNull();
     expect(root.querySelectorAll('.delete-btn')).toHaveLength(2);
+    expect(root.querySelectorAll('.edit-btn')).toHaveLength(2);
     expect(root.querySelector('.subtask-form')).not.toBeNull();
   });
 
   it('lets an administrator assign themselves or another member, but not the founder', () => {
     const page = fixture.componentInstance;
     allowTeamManagement.set(true);
-    page.selectScope(roster.id);
+    page.taskService.setScope(roster.id);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const options = root.querySelectorAll<HTMLOptionElement>('select[title="Görev Atanacak Üye"] option');
@@ -241,7 +276,7 @@ describe('TasksComponent', () => {
     const page = fixture.componentInstance;
     allowTeamManagement.set(true);
     auth.currentUser.set('test-owner');
-    page.selectScope(roster.id);
+    page.taskService.setScope(roster.id);
     expect(page.assignableMembers().map(item => item.name)).toEqual([
       'test-owner', 'test-member', 'other-admin', 'other-member'
     ]);
