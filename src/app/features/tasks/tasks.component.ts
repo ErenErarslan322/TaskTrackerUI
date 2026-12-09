@@ -167,8 +167,7 @@ export class TasksComponent {
   }
 
   canDeleteTask(task: TaskItem): boolean {
-    if (!this.activeTeam()) return true;
-    return this.canAssignTasks();
+    return this.taskService.canManageTask(task);
   }
 
   toggleSubTasks(taskId: string) {

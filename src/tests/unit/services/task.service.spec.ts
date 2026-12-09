@@ -158,6 +158,32 @@ describe('TaskService', () => {
     expect(tasks.visibleTasks()[0].subTasks).toEqual([]);
   });
 
+  it('blocks team members from editing or deleting tasks and lets managers do both', () => {
+    vi.useFakeTimers();
+    const item = task({ teamId: roster.id, subTasks: [{ id: 1, title: 'Step', isCompleted: false }] });
+    tasks.tasks.set([item]);
+    tasks.addSubTask(item, 'Another step', vi.fn());
+    tasks.deleteSubTask(item, 1);
+    tasks.deleteTask(item.id);
+    expect(tasks.undoableDeletions()).toEqual([]);
+    http.expectNone(request => request.method !== 'GET');
+
+    canManage.mockReturnValue(true);
+    tasks.addSubTask(item, 'Another step', vi.fn());
+    http.expectOne({ method: 'POST', url: `${apiUrl}/${item.id}/subtasks` }).flush({});
+    http.expectOne(apiUrl).flush([item]);
+    tasks.deleteSubTask(item, 1);
+    vi.advanceTimersByTime(10_000);
+    http.expectOne({ method: 'DELETE', url: `${apiUrl}/${item.id}/subtasks/1` }).flush(null);
+    http.expectOne(apiUrl).flush([{ ...item, subTasks: [] }]);
+
+    tasks.deleteTask(item.id);
+    vi.advanceTimersByTime(10_000);
+    http.expectOne({ method: 'DELETE', url: `${apiUrl}/${item.id}` }).flush(null);
+    http.expectOne(apiUrl).flush([]);
+    expect(tasks.visibleTasks()).toEqual([]);
+  });
+
   it('updates completion for the assignee or a manager and refreshes after a rejected change', () => {
     const assigned = task({ teamId: roster.id, assignedTo: 'TEST-USER' });
     const url = `${apiUrl}/${assigned.id}/completion`;
@@ -179,6 +205,35 @@ describe('TaskService', () => {
     expect(tasks.tasks()).toEqual([assigned]);
     canManage.mockReturnValue(true);
     expect(tasks.canComplete({ ...assigned, assignedTo: 'someone-else' })).toBe(true);
+  });
+
+  it('requires every subtask before completing its parent and still allows undo', () => {
+    const item = task({ subTasks: [{ id: 1, title: 'Step', isCompleted: false }] });
+    const completionUrl = `${apiUrl}/${item.id}/completion`;
+    expect(tasks.canComplete(item)).toBe(true);
+    expect(tasks.canToggleComplete(item)).toBe(false);
+    tasks.toggleComplete(item);
+    http.expectNone(completionUrl);
+
+    tasks.setSubTaskCompletion(item, 1, true);
+    http.expectOne({ method: 'PATCH', url: `${apiUrl}/${item.id}/subtasks/1/completion` }).flush(null);
+    const ready = { ...item, subTasks: [{ ...item.subTasks[0], isCompleted: true }] };
+    http.expectOne(apiUrl).flush([ready]);
+    expect(tasks.canToggleComplete(ready)).toBe(true);
+    tasks.toggleComplete(ready);
+    const completion = http.expectOne({ method: 'PATCH', url: completionUrl });
+    expect(completion.request.body).toEqual({ isCompleted: true });
+    completion.flush(null);
+    http.expectOne(apiUrl).flush([{ ...ready, isCompleted: true }]);
+
+    const completed = { ...item, isCompleted: true };
+    expect(tasks.canToggleComplete(completed)).toBe(true);
+    tasks.toggleComplete(completed);
+    const undo = http.expectOne({ method: 'PATCH', url: completionUrl });
+    expect(undo.request.body).toEqual({ isCompleted: false });
+    undo.flush(null);
+    http.expectOne(apiUrl).flush([item]);
+    expect(tasks.canToggleComplete(task())).toBe(true);
   });
 
   it('deletes and refreshes only after the undo window closes', () => {

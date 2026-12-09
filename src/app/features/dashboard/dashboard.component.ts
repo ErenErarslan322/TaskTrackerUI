@@ -73,6 +73,8 @@ export class DashboardComponent {
     return {
       total: tasks.length,
       completed: tasks.filter(task => task.isCompleted).length,
+      progressTotal: tasks.reduce((count, task) => count + 1 + (task.subTasks?.length ?? 0), 0),
+      progressCompleted: tasks.reduce((count, task) => count + Number(task.isCompleted) + (task.subTasks?.filter(subTask => subTask.isCompleted).length ?? 0), 0),
       overdue: tasks.filter(task =>
         !task.isCompleted && isTaskOverdue(task.dueDate)
       ).length,

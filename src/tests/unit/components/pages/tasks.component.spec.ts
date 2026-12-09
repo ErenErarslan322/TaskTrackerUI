@@ -52,7 +52,11 @@ describe('TasksComponent', () => {
           failedTasks: () => [], selectedMemberFilter: signal('ALL'), activeFilter: signal(null),
           searchText: () => '', isOverdue: () => false, addTask, toggleComplete, addSubTask,
           setSubTaskCompletion, deleteSubTask, undoableDeletions: () => [],
-          canComplete: (item: TaskItem) => !item.teamId || item.assignedTo === 'test-member'
+          canManageTask: (item: TaskItem) => !item.teamId || allowTeamManagement(),
+          canComplete: (item: TaskItem) => !item.teamId || item.assignedTo === 'test-member',
+          canToggleComplete: (item: TaskItem) =>
+            (!item.teamId || item.assignedTo === 'test-member') &&
+            (item.isCompleted || item.subTasks.every(subTask => subTask.isCompleted))
         } }
       ]
     });
@@ -161,6 +165,24 @@ describe('TasksComponent', () => {
     expect(root.querySelector('.subtask-toggle')?.textContent).toContain('5/5');
   });
 
+  it('disables parent completion until its subtasks are done', () => {
+    const item = task({ subTasks: [{ id: 1, title: 'Step', isCompleted: false }] });
+    visibleTasks.set([item]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const parentButton = () => root.querySelector<HTMLButtonElement>('.kanban-column .k-card > .k-card-header .task-completion-btn')!;
+    expect(parentButton().disabled).toBe(true);
+    root.querySelector<HTMLButtonElement>('.subtask-toggle')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLButtonElement>('.subtask-item .task-completion-btn')?.disabled).toBe(false);
+
+    visibleTasks.set([{ ...item, subTasks: [{ ...item.subTasks[0], isCompleted: true }] }]);
+    fixture.detectChanges();
+    expect(parentButton().disabled).toBe(false);
+    parentButton().click();
+    expect(toggleComplete).toHaveBeenCalledWith(visibleTasks()[0]);
+  });
+
   it('restricts team task controls to authorized members', () => {
     const page = fixture.componentInstance;
     page.selectScope(roster.id);
@@ -172,6 +194,9 @@ describe('TasksComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.add-task-container')).toBeNull();
     expect(root.querySelectorAll('.delete-btn')).toHaveLength(0);
+    root.querySelector<HTMLButtonElement>('.subtask-toggle')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.subtask-form')).toBeNull();
     const completionButtons = root.querySelectorAll<HTMLButtonElement>('.k-card button.task-completion-btn');
     expect([...completionButtons].map(button => button.disabled)).toEqual([true, false]);
     completionButtons[1].click();
@@ -181,6 +206,7 @@ describe('TasksComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('.add-task-container')).not.toBeNull();
     expect(root.querySelectorAll('.delete-btn')).toHaveLength(2);
+    expect(root.querySelector('.subtask-form')).not.toBeNull();
   });
 
   it('lets an administrator assign themselves or another member, but not the founder', () => {

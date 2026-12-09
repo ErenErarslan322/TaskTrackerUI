@@ -155,7 +155,7 @@
     <div class="kanban-cards">
       <div *ngFor="let task of taskService.todoTasks()" class="k-card">
         <div class="k-card-header">
-          <button type="button" class="task-completion-btn" aria-label="Görevi tamamla" title="Görevi tamamla" [disabled]="!taskService.canComplete(task)" (click)="taskService.toggleComplete(task)">
+          <button type="button" class="task-completion-btn" aria-label="Görevi tamamla" title="Görevi tamamla" [disabled]="!taskService.canToggleComplete(task)" (click)="taskService.toggleComplete(task)">
             <span aria-hidden="true">✓</span>
           </button>
           <h4>{{ task.title }}</h4>
@@ -276,7 +276,7 @@
     <div class="kanban-cards">
       <div *ngFor="let task of taskService.doneTasks()" class="k-card card-done">
         <div class="k-card-header">
-          <button type="button" class="task-completion-btn task-completion-btn-undo" aria-label="Tamamlamayı geri al" title="Tamamlamayı geri al" [disabled]="!taskService.canComplete(task)" (click)="taskService.toggleComplete(task)">
+          <button type="button" class="task-completion-btn task-completion-btn-undo" aria-label="Tamamlamayı geri al" title="Tamamlamayı geri al" [disabled]="!taskService.canToggleComplete(task)" (click)="taskService.toggleComplete(task)">
             <span aria-hidden="true">↶</span>
           </button>
           <h4 style="text-decoration: line-through; color: #a0aec0;">{{ task.title }}</h4>
@@ -371,7 +371,7 @@
              class="cal-task-pill"
              [ngClass]="getCalendarTaskClass(task)"
              (click)="taskService.toggleComplete(task)"
-             [style.cursor]="taskService.canComplete(task) ? 'pointer' : 'default'"
+             [style.cursor]="taskService.canToggleComplete(task) ? 'pointer' : 'default'"
              [title]="(task.assignedTo ? task.assignedTo + ' - ' : '') + task.title">
           <span *ngIf="task.assignedTo" class="cal-avatar">{{ task.assignedTo.charAt(0).toUpperCase() }}</span>
           <span class="cal-task-title" [style.text-decoration]="task.isCompleted ? 'line-through' : 'none'">
@@ -390,7 +390,7 @@
            class="cal-task-pill"
            [ngClass]="getCalendarTaskClass(task)"
            (click)="taskService.toggleComplete(task)"
-           [style.cursor]="taskService.canComplete(task) ? 'pointer' : 'default'">
+           [style.cursor]="taskService.canToggleComplete(task) ? 'pointer' : 'default'">
         <span *ngIf="task.assignedTo" class="cal-avatar">{{ task.assignedTo.charAt(0).toUpperCase() }}</span>
         <span>{{ task.title }}</span>
       </div>

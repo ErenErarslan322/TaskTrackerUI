@@ -154,7 +154,7 @@ export class TaskService {
   }
 
   toggleComplete(task: TaskItem) {
-    if (!this.canComplete(task)) return;
+    if (!this.canToggleComplete(task)) return;
     this.api.setCompletion(task.id, !task.isCompleted).subscribe({
       next: () => this.loadTasks(),
       error: err => {
@@ -172,6 +172,10 @@ export class TaskService {
     return !!team && (this.teamService.canManage(team) || task.assignedTo?.toLowerCase() === username);
   }
 
+  canToggleComplete(task: TaskItem): boolean {
+    return this.canComplete(task) && (task.isCompleted || (task.subTasks ?? []).every(subTask => subTask.isCompleted));
+  }
+
   canManageTask(task: TaskItem): boolean {
     if (!task.teamId) return true;
     const team = this.teamService.myTeams().find(item => item.id === task.teamId);
@@ -180,7 +184,7 @@ export class TaskService {
 
   deleteTask(id: string) {
     const task = this.visibleTasks().find(item => item.id === id);
-    if (!task) return;
+    if (!task || !this.canManageTask(task)) return;
     this.pendingDeletions().filter(deletion => deletion.task.id === id && deletion.subTask)
       .forEach(deletion => this.removePendingDeletion(deletion));
     this.queueDeletion(task);

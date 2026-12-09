@@ -77,10 +77,10 @@
       <div class="dashboard-member-progress">
         <div class="dashboard-member-progress-label">
           <span>Tamamlanma oranı</span>
-          <strong>{{ summary().total ? (summary().completed / summary().total * 100 | number:'1.0-0') : 0 }}%</strong>
+          <strong>{{ summary().progressTotal ? (summary().progressCompleted / summary().progressTotal * 100 | number:'1.0-0') : 0 }}%</strong>
         </div>
-        <div class="dashboard-member-progress-track" role="progressbar" [attr.aria-valuenow]="summary().total ? summary().completed / summary().total * 100 : 0" aria-valuemin="0" aria-valuemax="100" aria-label="Tamamlanma oranı">
-          <span [style.width.%]="summary().total ? summary().completed / summary().total * 100 : 0"></span>
+        <div class="dashboard-member-progress-track" role="progressbar" [attr.aria-valuenow]="summary().progressTotal ? summary().progressCompleted / summary().progressTotal * 100 : 0" aria-valuemin="0" aria-valuemax="100" aria-label="Tamamlanma oranı">
+          <span [style.width.%]="summary().progressTotal ? summary().progressCompleted / summary().progressTotal * 100 : 0"></span>
         </div>
       </div>
     </div>
@@ -119,10 +119,10 @@
         <div class="dashboard-member-progress">
           <div class="dashboard-member-progress-label">
             <span>Tamamlanma oranı</span>
-            <strong>{{ member.total ? (member.completed / member.total * 100 | number:'1.0-0') : 0 }}%</strong>
+            <strong>{{ member.progressTotal ? (member.progressCompleted / member.progressTotal * 100 | number:'1.0-0') : 0 }}%</strong>
           </div>
-          <div class="dashboard-member-progress-track" role="progressbar" [attr.aria-valuenow]="member.total ? member.completed / member.total * 100 : 0" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="member.name + ' tamamlanma oranı'">
-            <span [style.width.%]="member.total ? member.completed / member.total * 100 : 0"></span>
+          <div class="dashboard-member-progress-track" role="progressbar" [attr.aria-valuenow]="member.progressTotal ? member.progressCompleted / member.progressTotal * 100 : 0" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="member.name + ' tamamlanma oranı'">
+            <span [style.width.%]="member.progressTotal ? member.progressCompleted / member.progressTotal * 100 : 0"></span>
           </div>
         </div>
       </div>
