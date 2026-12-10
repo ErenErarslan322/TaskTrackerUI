@@ -26,4 +26,16 @@ export class AuthApi {
   register(registration: Registration) {
     return this.http.post<unknown>(`${this.url}/register`, registration);
   }
+
+  verifyEmail(token: string) {
+    return this.http.post<unknown>(`${this.url}/verify-email`, { token });
+  }
+
+  forgotPassword(email: string) {
+    return this.http.post<unknown>(`${this.url}/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, password: string) {
+    return this.http.post<unknown>(`${this.url}/reset-password`, { token, password });
+  }
 }

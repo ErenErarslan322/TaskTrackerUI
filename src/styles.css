@@ -236,6 +236,10 @@ h1, h2, h3, h4, p { margin: 0; }
 .auth-btn { padding: 14px; font-size: 16px; margin-top: 10px; border-radius: 6px; }
 .auth-switch { text-align: center; margin-top: 25px; color: var(--text-muted); font-size: 14px; }
 .auth-switch a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.auth-extra-links button, .auth-link { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; cursor: pointer; }
+.auth-feedback { margin-top: 20px; color: var(--text-main); font-size: 14px; line-height: 1.5; }
+.auth-feedback[role='alert'] { color: #de350b; }
+:root[data-theme='dark'] .auth-feedback[role='alert'] { color: #ff8d75; }
 
 .dashboard-container { display: flex; height: 100vh; overflow: hidden; }
 

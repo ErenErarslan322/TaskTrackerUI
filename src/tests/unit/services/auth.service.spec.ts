@@ -75,4 +75,18 @@ describe('AuthService', () => {
     request.flush({ message: 'OK' });
     expect(service.isLoggedIn()).toBe(false);
   });
+
+  it('sends verification and reset requests without changing the session', () => {
+    const service = TestBed.inject(AuthService);
+    service.verifyEmail('verify-token').subscribe();
+    const confirm = http.expectOne(`${authUrl}/verify-email`);
+    expect(confirm.request.body).toEqual({ token: 'verify-token' });
+    confirm.flush({});
+
+    service.resetPassword('reset-token', 'new-password').subscribe();
+    const reset = http.expectOne(`${authUrl}/reset-password`);
+    expect(reset.request.body).toEqual({ token: 'reset-token', password: 'new-password' });
+    reset.flush({});
+    expect(service.isLoggedIn()).toBe(false);
+  });
 });

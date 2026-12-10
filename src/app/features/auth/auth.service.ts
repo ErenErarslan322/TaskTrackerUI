@@ -32,6 +32,18 @@ export class AuthService {
     return this.api.register(user);
   }
 
+  verifyEmail(token: string) {
+    return this.api.verifyEmail(token);
+  }
+
+  forgotPassword(email: string) {
+    return this.api.forgotPassword(email);
+  }
+
+  resetPassword(token: string, password: string) {
+    return this.api.resetPassword(token, password);
+  }
+
   logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('username');

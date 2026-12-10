@@ -1,8 +1,8 @@
 <!-- GİRİŞ / KAYIT EKRANI -->
-<app-auth *ngIf="!authService.isLoggedIn()"></app-auth>
+<app-auth *ngIf="!authService.isLoggedIn() || showAuthLink"></app-auth>
 
 <!-- ANA DASHBOARD EKRANI -->
-<div *ngIf="authService.isLoggedIn()" class="dashboard-container">
+<div *ngIf="authService.isLoggedIn() && !showAuthLink" class="dashboard-container">
   <app-sidebar (logoutClick)="logout()"></app-sidebar>
 
   <main class="main-content">

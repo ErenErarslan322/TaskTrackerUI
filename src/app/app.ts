@@ -27,6 +27,8 @@ const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'tou
   templateUrl: './app.html'
 })
 export class AppComponent {
+  readonly showAuthLink = new URLSearchParams(window.location.search).has('verify') ||
+    new URLSearchParams(window.location.search).has('reset');
   constructor(
     public authService: AuthService,
     public taskService: TaskService,
