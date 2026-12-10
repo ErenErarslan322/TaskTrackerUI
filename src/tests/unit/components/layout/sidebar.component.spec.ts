@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { expect, it, vi } from 'vitest';
 import { SidebarComponent } from '../../../../app/layout/sidebar.component';
 import { SignalrService } from '../../../../app/core/realtime/signalr.service';
@@ -40,7 +40,7 @@ it('expands task scopes for team members and selects the clicked scope', async (
   const myTeams = signal([team({ id: 'team-1', name: 'RustClan' })]);
   TestBed.configureTestingModule({
     imports: [SidebarComponent],
-    providers: [provideRouter([{ path: 'tasks', component: SidebarComponent }]), { provide: SignalrService, useValue: { totalUnreadCount: () => 0 } },
+    providers: [provideRouter([{ path: 'tasks', component: SidebarComponent }, { path: 'messages', component: SidebarComponent }]), { provide: SignalrService, useValue: { totalUnreadCount: () => 0 } },
       { provide: TeamService, useValue: { myTeams } },
       { provide: TaskService, useValue: { selectedScope, setScope: (scope: string) => selectedScope.set(scope) } }]
   });
@@ -60,4 +60,10 @@ it('expands task scopes for team members and selects the clicked scope', async (
   fixture.detectChanges();
   expect(selectedScope()).toBe('team-1');
   expect(links[1].classList.contains('active')).toBe(true);
+
+  await TestBed.inject(Router).navigateByUrl('/messages');
+  fixture.detectChanges();
+  expect(tasksButton.classList.contains('active')).toBe(false);
+  expect(links[1].classList.contains('active')).toBe(false);
+  expect(root.querySelector('a[href="/messages"]')?.classList.contains('active')).toBe(true);
 });

@@ -1,6 +1,6 @@
 import { Component, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { SignalrService } from '../core/realtime/signalr.service';
 import { TeamService } from '../features/teams/team.service';
 import { TaskService } from '../features/tasks/task.service';
@@ -21,7 +21,7 @@ import { TaskService } from '../features/tasks/task.service';
           <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3V10Z"/><path d="M9 20v-7h6v7"/></svg></span> Ana Sayfa
         </a>
         <button *ngIf="teamService.myTeams().length; else personalTasks" type="button" class="nav-item nav-button"
-          [class.active]="tasksExpanded" [attr.aria-expanded]="tasksExpanded" aria-controls="task-scopes"
+          [class.active]="isTasksPage" [attr.aria-expanded]="tasksExpanded" aria-controls="task-scopes"
           (click)="tasksExpanded = !tasksExpanded">
           <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 12 3 3 7-7"/></svg></span> Görevler <span class="nav-chevron" aria-hidden="true">{{ tasksExpanded ? '▾' : '▸' }}</span>
         </button>
@@ -31,10 +31,10 @@ import { TaskService } from '../features/tasks/task.service';
           </a>
         </ng-template>
         <div *ngIf="tasksExpanded && teamService.myTeams().length" id="task-scopes" class="nav-submenu">
-          <a routerLink="/tasks" class="nav-item" [class.active]="taskService.selectedScope() === 'personal'"
+          <a routerLink="/tasks" class="nav-item" [class.active]="isTasksPage && taskService.selectedScope() === 'personal'"
             (click)="taskService.setScope('personal')">Kişisel</a>
           <a *ngFor="let team of teamService.myTeams()" routerLink="/tasks" class="nav-item"
-            [class.active]="taskService.selectedScope() === team.id" (click)="taskService.setScope(team.id)">
+            [class.active]="isTasksPage && taskService.selectedScope() === team.id" (click)="taskService.setScope(team.id)">
             {{ team.name }}
           </a>
         </div>
@@ -80,5 +80,9 @@ export class SidebarComponent {
   @Output() logoutClick = new EventEmitter<void>();
   tasksExpanded = false;
 
-  constructor(public signalrService: SignalrService, public teamService: TeamService, public taskService: TaskService) {}
+  get isTasksPage(): boolean {
+    return this.router.url.split('?')[0] === '/tasks';
+  }
+
+  constructor(public signalrService: SignalrService, public teamService: TeamService, public taskService: TaskService, private router: Router) {}
 }
