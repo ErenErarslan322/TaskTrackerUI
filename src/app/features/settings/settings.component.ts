@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { TeamService } from '../teams/team.service';
 import { SignalrService } from '../../core/realtime/signalr.service';
 import { ProfileStatus } from '../teams/member.model';
+import { ThemeService } from '../../core/theme.service';
 
 @Component({
   selector: 'app-settings',
@@ -16,7 +17,7 @@ import { ProfileStatus } from '../teams/member.model';
       <div class="settings-form">
         <div class="form-group">
           <label>Kullanıcı Adı</label>
-          <input type="text" [value]="authService.currentUser()" disabled class="input-field" style="background: #f4f5f7; width: 100%; max-width: 400px;" />
+          <input type="text" [value]="authService.currentUser()" disabled class="input-field" style="background: var(--control-muted); width: 100%; max-width: 400px;" />
         </div>
         <div class="form-group" style="margin-top: 15px;">
           <label>Profil Durumu</label>
@@ -28,12 +29,26 @@ import { ProfileStatus } from '../teams/member.model';
         </div>
       </div>
     </div>
+
+    <div class="page-content">
+      <h2 style="margin-bottom: 20px; color: var(--text-main);">Tema rengi</h2>
+      <div class="settings-form">
+        <div class="form-group">
+          <label>Tema seçin</label>
+          <select class="input-field" style="width: 100%; max-width: 400px; cursor: pointer;" [ngModel]="themeService.theme()" (ngModelChange)="themeService.setTheme($event)">
+            <option value="light">Aydınlık Mod</option>
+            <option value="dark">Karanlık Mod</option>
+          </select>
+        </div>
+      </div>
+    </div>
   `
 })
 export class SettingsComponent {
   constructor(
     public authService: AuthService,
     public teamService: TeamService,
+    public themeService: ThemeService,
     private signalrService: SignalrService
   ) {}
 

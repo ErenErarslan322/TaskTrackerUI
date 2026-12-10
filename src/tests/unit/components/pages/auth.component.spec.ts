@@ -94,4 +94,20 @@ describe('AuthComponent', () => {
     expect(TestBed.inject(AuthService).isLoggedIn()).toBe(true);
     expect(fixture.componentInstance.authPassword).toBe('');
   });
+
+  it('explains the temporary limit after five login attempts', () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    fixture.componentInstance.authUsername = 'test-user';
+    fixture.componentInstance.authPassword = 'correct-password';
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      fixture.componentInstance.login();
+      http.expectOne(`${authUrl}/login`).flush({}, { status: 401, statusText: 'Unauthorized' });
+    }
+
+    fixture.componentInstance.login();
+    http.expectOne(`${authUrl}/login`).flush({}, { status: 429, statusText: 'Too Many Requests' });
+    expect(alert).toHaveBeenLastCalledWith('Çok fazla giriş denemesi yaptınız. Bir dakika bekleyip tekrar deneyin.');
+    expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
+  });
 });

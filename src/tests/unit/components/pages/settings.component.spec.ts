@@ -9,6 +9,7 @@ import { TeamService } from '../../../../app/features/teams/team.service';
 import { session } from '../../../support/fixtures';
 
 it('displays the account name and broadcasts the selected presence status', async () => {
+  localStorage.removeItem('theme');
   const profileStatus = signal<ProfileStatus>('Çevrimiçi');
   const selectProfileStatus = vi.fn((status: ProfileStatus) => profileStatus.set(status));
   const broadcastStatusChange = vi.fn();
@@ -34,4 +35,18 @@ it('displays the account name and broadcasts the selected presence status', asyn
   select.dispatchEvent(new Event('change', { bubbles: true }));
   expect(selectProfileStatus).toHaveBeenCalledWith('Dışarıda');
   expect(broadcastStatusChange).toHaveBeenCalledWith('test-user', 'Dışarıda');
+
+  const themeSelect = root.querySelectorAll<HTMLSelectElement>('select')[1];
+  expect(themeSelect.value).toBe('light');
+  themeSelect.value = 'dark';
+  themeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(document.documentElement.dataset['theme']).toBe('dark');
+  expect(localStorage.getItem('theme')).toBe('dark');
+  expect(selectProfileStatus).toHaveBeenCalledTimes(1);
+  expect(broadcastStatusChange).toHaveBeenCalledTimes(1);
+
+  themeSelect.value = 'light';
+  themeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(document.documentElement.dataset['theme']).toBe('light');
+  localStorage.removeItem('theme');
 });

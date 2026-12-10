@@ -54,7 +54,7 @@ import { RouterLink } from '@angular/router';
   `,
   styles: [`
     .help-page { color: var(--text-main); }
-    .help-header { max-width: 920px; padding: 28px 32px; margin-bottom: 32px; background: linear-gradient(120deg, #ffffff, #edf4ff); border: 1px solid var(--border-color); border-radius: 16px; }
+    .help-header { max-width: 920px; padding: 28px 32px; margin-bottom: 32px; background: linear-gradient(120deg, var(--surface), var(--help-header-end)); border: 1px solid var(--border-color); border-radius: 16px; }
     .help-eyebrow { display: inline-block; margin-bottom: 12px; color: var(--primary); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; }
     .help-header h1 { margin: 0 0 10px; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; }
     .help-header p { color: var(--text-muted); font-size: 15px; line-height: 1.6; }
@@ -63,8 +63,8 @@ import { RouterLink } from '@angular/router';
     .help-section-heading h2 { margin: 0 0 4px; font-size: 20px; }
     .help-section-heading p { color: var(--text-muted); font-size: 14px; }
     .help-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-    .help-card { display: flex; flex-direction: column; min-height: 230px; padding: 24px; background: white; border: 1px solid var(--border-color); border-radius: 14px; box-shadow: 0 4px 14px rgb(23 43 77 / 5%); }
-    .help-card-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 22px; border-radius: 11px; background: #e6effc; color: var(--primary); font-size: 22px; }
+    .help-card { display: flex; flex-direction: column; min-height: 230px; padding: 24px; background: var(--surface); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: 0 4px 14px rgb(23 43 77 / 5%); }
+    .help-card-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 22px; border-radius: 11px; background: var(--selected-bg); color: var(--primary); font-size: 22px; }
     .help-card h3 { margin: 0 0 8px; font-size: 18px; }
     .help-card p { margin: 0 0 24px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
     .help-card a { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: auto; color: var(--primary); font-size: 14px; font-weight: 600; text-decoration: none; }

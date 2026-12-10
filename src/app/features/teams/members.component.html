@@ -39,7 +39,7 @@
 
   <!-- SEÇİLİ TAKIMIN DETAYI VE ÜYELERİ -->
   <ng-container *ngIf="teamService.selectedTeam() as currentTeam">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 16px 20px; background: white; border-radius: 12px; border: 1px solid var(--border-color);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 16px 20px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border-color);">
       <div>
         <h3 style="margin: 0; color: var(--text-main); font-size: 18px;">
           {{ currentTeam.name }} — Üyeler ({{ currentTeam.members.length }})

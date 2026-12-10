@@ -5,6 +5,7 @@ import { AuthService } from './features/auth/auth.service';
 import { TaskService } from './features/tasks/task.service';
 import { TeamService } from './features/teams/team.service';
 import { SignalrService } from './core/realtime/signalr.service';
+import { ThemeService } from './core/theme.service';
 
 import { AuthComponent } from './features/auth/auth.component';
 import { SidebarComponent } from './layout/sidebar.component';
@@ -31,6 +32,7 @@ export class AppComponent {
     public taskService: TaskService,
     public teamService: TeamService,
     private signalrService: SignalrService,
+    private themeService: ThemeService,
     private router: Router
   ) {
     effect(() => {

@@ -42,7 +42,6 @@ it('includes completed subtasks in personal and team progress without changing t
   fixture.detectChanges();
   expect(progress().querySelector('strong')?.textContent?.trim()).toBe('33%');
   expect(Number(progress().querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'))).toBeCloseTo(100 / 3);
-  expect([...root.querySelectorAll('.dashboard-summary .num')].map(item => item.textContent?.trim())).toEqual(['1', '0', '1', '0']);
 
   selectedScope.set('test-team');
   visibleTasks.update(tasks => tasks.map(item => item.id === 'team-task'

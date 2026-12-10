@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './auth.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-auth',
@@ -61,7 +62,9 @@ export class AuthComponent {
         this.authUsername = '';
         this.authPassword = '';
       },
-      error: () => alert('Giriş başarısız: Bilgilerinizi kontrol edin.')
+      error: (error: HttpErrorResponse) => alert(error.status === 429
+        ? 'Çok fazla giriş denemesi yaptınız. Bir dakika bekleyip tekrar deneyin.'
+        : 'Giriş başarısız: Bilgilerinizi kontrol edin.')
     });
   }
 

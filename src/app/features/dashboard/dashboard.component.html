@@ -20,25 +20,6 @@
         </button>
       </div>
     </div>
-
-    <div *ngIf="summary().total > 0" class="stats-grid dashboard-summary">
-      <div class="stat-card">
-        <h3>Toplam Görev</h3>
-        <div class="num">{{ summary().total }}</div>
-      </div>
-      <div class="stat-card">
-        <h3>Tamamlanan</h3>
-        <div class="num">{{ summary().completed }}</div>
-      </div>
-      <div class="stat-card">
-        <h3>Bekleyen</h3>
-        <div class="num">{{ summary().pending }}</div>
-      </div>
-      <div class="stat-card">
-        <h3>Tamamlanamayan</h3>
-        <div class="num">{{ summary().overdue }}</div>
-      </div>
-    </div>
   </div>
 </div>
 

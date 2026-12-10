@@ -43,7 +43,7 @@
       <button class="filter-btn" [class.active-filter]="taskService.activeFilter() === null" (click)="taskService.setFilter(null)">Tümü</button>
       <button class="filter-btn" [class.active-filter]="taskService.activeFilter() === 3" (click)="taskService.setFilter(3)">🔴 Yüksek</button>
       <button class="filter-btn" [class.active-filter]="taskService.activeFilter() === 2" (click)="taskService.setFilter(2)">🟡 Orta</button>
-      <button class="filter-btn" [class.active-filter]="taskService.activeFilter() === 1" (click)="taskService.setFilter(1)">🟢 Düşük</button>
+      <button class="filter-btn" [class.active-filter]="taskService.activeFilter() === 1" (click)="taskService.setFilter(1)"><i class="legend-dot" style="background: var(--primary);"></i> Düşük</button>
     </div>
 
     <!-- KİŞİSELDE HERKES, TAKIMDA SADECE KURUCU/YÖNETİCİ GÖREV ATAYABİLİR -->
