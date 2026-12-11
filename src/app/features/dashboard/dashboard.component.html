@@ -1,28 +1,3 @@
-<div class="board-header-section">
-  <div class="board-title-row">
-    <div class="dashboard-heading">
-      <h1>Görev İstatistiği 📝</h1>
-
-      <div class="scope-switcher">
-        <button
-          class="scope-pill"
-          [class.active]="taskService.selectedScope() === 'personal'"
-          (click)="selectScope('personal')">
-          👤 Kişisel
-        </button>
-
-        <button
-          *ngFor="let team of teamService.myTeams()"
-          class="scope-pill"
-          [class.active]="taskService.selectedScope() === team.id"
-          (click)="selectScope(team.id)">
-          👥 {{ team.name }}
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="dashboard-members">
   <h2>{{ taskService.selectedScope() === 'personal'
     ? 'Kişisel İstatistikler'
@@ -30,7 +5,7 @@
 
   <div class="dashboard-member-grid">
     <div
-      *ngIf="taskService.selectedScope() === 'personal' && summary().total > 0"
+      *ngIf="taskService.selectedScope() === 'personal'"
       class="dashboard-member-card">
       <div class="dashboard-member-header">
         <span class="dashboard-member-avatar" aria-hidden="true">{{ authService.currentUser().charAt(0).toUpperCase() }}</span>
@@ -64,10 +39,6 @@
           <span [style.width.%]="summary().progressTotal ? summary().progressCompleted / summary().progressTotal * 100 : 0"></span>
         </div>
       </div>
-    </div>
-
-    <div *ngIf="taskService.selectedScope() === 'personal' && summary().total === 0" class="empty-state">
-      Henüz kişisel görevin yok.
     </div>
 
     <ng-container *ngIf="taskService.selectedScope() !== 'personal'">

@@ -9,7 +9,7 @@ import { SignalrService } from '../../../../app/core/realtime/signalr.service';
 import { TeamService } from '../../../../app/features/teams/team.service';
 import { TaskService } from '../../../../app/features/tasks/task.service';
 import { TaskItem } from '../../../../app/features/tasks/task.model';
-import { notification, session, task } from '../../../support/fixtures';
+import { notification, session, task, team } from '../../../support/fixtures';
 
 function createTopbar(tasks: TaskItem[] = [], item = notification()) {
   const notifications = signal([item]);
@@ -21,7 +21,7 @@ function createTopbar(tasks: TaskItem[] = [], item = notification()) {
     imports: [TopbarComponent],
     providers: [
       { provide: AuthService, useValue: session() },
-      { provide: TeamService, useValue: { profileStatus: () => 'Çevrimiçi', getStatusColor: () => '', respondToInvitation } },
+      { provide: TeamService, useValue: { profileStatus: () => 'Çevrimiçi', getStatusColor: () => '', respondToInvitation, myTeams: () => [team({ name: 'RustClan' })] } },
       { provide: PageSearchService, useValue: { label: () => 'Görev başlığı ara', query } },
       { provide: NotificationService, useValue: { notifications, dismiss, removeResolved, ringingId: () => 0 } },
       { provide: TaskService, useValue: { visibleTasks: signal(tasks) } },
@@ -75,7 +75,9 @@ it('shows open tasks by deadline, then by descending priority on the same day', 
     const { fixture, root, dismiss } = createTopbar([
       task({ id: 'low', title: 'Düşük bugün', priority: 1, dueDate: '2030-01-31' }),
       task({ id: 'mid', title: 'Orta yarın', priority: 2, dueDate: '2030-02-01' }),
-      task({ id: 'high-later', title: 'Yüksek iki gün sonra', priority: 3, dueDate: '2030-02-02T00:00:00Z', teamId: 'test-team' }),
+      task({ id: 'high-later', title: 'Yüksek iki gün sonra', priority: 3, dueDate: '2030-02-02T00:00:00Z', teamId: 'test-team', assignedTo: ' Test-User ' }),
+      task({ id: 'other-team-task', title: 'Başkasının takım görevi', dueDate: '2030-02-01', teamId: 'test-team', assignedTo: 'test-member' }),
+      task({ id: 'unassigned-team-task', title: 'Atanmamış takım görevi', dueDate: '2030-02-01', teamId: 'test-team' }),
       task({ id: 'high-today', title: 'Yüksek bugün', priority: 3, dueDate: '2030-01-31' }),
       task({ id: 'mid-today', title: 'Orta bugün', priority: 2, dueDate: '2030-01-31T23:00:00Z' }),
       task({ id: 'late', dueDate: '2030-01-30' }),
@@ -91,6 +93,10 @@ it('shows open tasks by deadline, then by descending priority on the same day', 
       .toEqual(['Yüksek bugün', 'Orta bugün', 'Düşük bugün', 'Orta yarın', 'Yüksek iki gün sonra']);
     expect([...root.querySelectorAll('.upcoming-task-list time')].map(item => item.textContent))
       .toEqual(['31.01.2030', '31.01.2030', '31.01.2030', '01.02.2030', '02.02.2030']);
+    expect([...root.querySelectorAll('.upcoming-task-list .upcoming-task-team')].map(item => item.textContent))
+      .toEqual(['RustClan']);
+    expect(root.querySelector('.upcoming-task-list li:last-child')?.textContent).toContain('02.02.2030');
+    expect(root.querySelector('.upcoming-task-list li:last-child')?.textContent).toContain('RustClan');
     expect(dismiss).not.toHaveBeenCalled();
 
     calendar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

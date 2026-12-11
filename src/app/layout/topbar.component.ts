@@ -48,6 +48,9 @@ import { getPriorityClass, getPriorityLabel } from '../features/tasks/task-prior
                     <div class="upcoming-task-details">
                       <span class="tag" [ngClass]="getPriorityClass(task.priority)">{{ getPriorityLabel(task.priority) }}</span>
                       <time [attr.datetime]="task.dueDate">{{ task.dueDate | date:'dd.MM.yyyy' }}</time>
+                      @if (task.teamId) {
+                        <span class="upcoming-task-team">{{ teamName(task.teamId) }}</span>
+                      }
                     </div>
                   </li>
                 } @empty {
@@ -121,9 +124,13 @@ export class TopbarComponent implements OnDestroy {
   readonly getPriorityClass = getPriorityClass;
   readonly getPriorityLabel = getPriorityLabel;
   readonly upcomingTasksOpen = signal(false);
-  readonly upcomingTasks = computed(() =>
-    this.upcomingTasksOpen() ? getUpcomingTasks(this.taskService.visibleTasks(), new Date()) : []
-  );
+  readonly upcomingTasks = computed(() => {
+    if (!this.upcomingTasksOpen()) return [];
+    const username = this.authService.currentUser().trim().toLowerCase();
+    return getUpcomingTasks(this.taskService.visibleTasks().filter(task =>
+      !task.teamId || task.assignedTo?.trim().toLowerCase() === username
+    ), new Date());
+  });
   private readonly openNotifications = signal<NotificationItem[] | null>(null);
   readonly notificationsOpen = computed(() => this.openNotifications() !== null);
   private readonly pendingNotifications = computed(() => [
@@ -145,6 +152,10 @@ export class TopbarComponent implements OnDestroy {
     private signalrService: SignalrService,
     private taskService: TaskService
   ) {}
+
+  teamName(teamId: string): string {
+    return this.teamService.myTeams().find(team => team.id === teamId)?.name ?? 'Takım';
+  }
 
   toggleUpcomingTasks() {
     this.openNotifications.set(null);

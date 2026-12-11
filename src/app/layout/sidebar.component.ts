@@ -38,9 +38,24 @@ import { TaskService } from '../features/tasks/task.service';
             {{ team.name }}
           </a>
         </div>
-        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
-          <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-5h4v5m2 0V5h4v11m2 0V9h4v7"/></svg></span> Takip Paneli
-        </a>
+        <button *ngIf="teamService.myTeams().length; else personalDashboard" type="button" class="nav-item nav-button"
+          [class.active]="isDashboardPage" [attr.aria-expanded]="dashboardExpanded" aria-controls="dashboard-scopes"
+          (click)="dashboardExpanded = !dashboardExpanded">
+          <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-5h4v5m2 0V5h4v11m2 0V9h4v7"/></svg></span> Takip Paneli <span class="nav-chevron" aria-hidden="true">{{ dashboardExpanded ? '▾' : '▸' }}</span>
+        </button>
+        <ng-template #personalDashboard>
+          <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" (click)="taskService.setScope('personal')">
+            <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-5h4v5m2 0V5h4v11m2 0V9h4v7"/></svg></span> Takip Paneli
+          </a>
+        </ng-template>
+        <div *ngIf="dashboardExpanded && teamService.myTeams().length" id="dashboard-scopes" class="nav-submenu">
+          <a routerLink="/dashboard" class="nav-item" [class.active]="isDashboardPage && taskService.selectedScope() === 'personal'"
+            (click)="taskService.setScope('personal')">Kişisel</a>
+          <a *ngFor="let team of teamService.myTeams()" routerLink="/dashboard" class="nav-item"
+            [class.active]="isDashboardPage && taskService.selectedScope() === team.id" (click)="taskService.setScope(team.id)">
+            {{ team.name }}
+          </a>
+        </div>
         <a routerLink="/messages" routerLinkActive="active" class="nav-item" style="justify-content: space-between;">
           <span style="display: flex; align-items: center; gap: 12px;">
             <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4Z"/></svg></span> Mesajlar
@@ -79,9 +94,14 @@ import { TaskService } from '../features/tasks/task.service';
 export class SidebarComponent {
   @Output() logoutClick = new EventEmitter<void>();
   tasksExpanded = false;
+  dashboardExpanded = false;
 
   get isTasksPage(): boolean {
     return this.router.url.split('?')[0] === '/tasks';
+  }
+
+  get isDashboardPage(): boolean {
+    return this.router.url.split('?')[0] === '/dashboard';
   }
 
   constructor(public signalrService: SignalrService, public teamService: TeamService, public taskService: TaskService, private router: Router) {}

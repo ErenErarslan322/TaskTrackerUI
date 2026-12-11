@@ -68,13 +68,6 @@ h1, h2, h3, h4, p { margin: 0; }
 .welcome-banner h2 { font-size: 28px; margin-bottom: 8px; }
 .welcome-banner p { font-size: 15px; opacity: 0.9; }
 .banner-icon { font-size: 50px; }
-.dashboard-heading {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
 .dashboard-members {
   padding: 32px;
 }
@@ -263,7 +256,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .nav-item.active { background: #e6effc; color: var(--primary); font-weight: 600; }
 .nav-button { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .nav-chevron { margin-left: auto; }
-.nav-submenu { padding-left: 36px; }
+.nav-submenu { padding-left: 36px; max-height: min(240px, 35vh); overflow-y: auto; overscroll-behavior: contain; }
 .nav-submenu .nav-item { margin-bottom: 2px; padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; }
 
 .recent-activity { padding: 24px; border-top: 1px solid var(--border-color); margin-top: auto; }
@@ -419,11 +412,6 @@ h1, h2, h3, h4, p { margin: 0; }
 .badge-red { background: #ffebe6; color: #de350b; }
 .tag-failed { background: #de350b; color: white; }
 .card-failed { border-left: 4px solid #de350b; background: #fffaf9; }
-/* TAKIM / KİŞİSEL GEÇİŞ VE ÜYE FİLTRESİ */
-.scope-switcher { display: flex; gap: 6px; max-width: min(100%, 50vw); min-width: 0; overflow-x: auto; background: #ebecf0; padding: 4px; border-radius: 20px; }
-.scope-pill { flex: none; white-space: nowrap; border: none; background: transparent; padding: 6px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
-.scope-pill.active { background: white; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-
 .member-filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .member-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 16px; border: 1px solid var(--border-color); background: white; font-size: 12px; font-weight: 500; color: var(--text-main); cursor: pointer; }
 .member-chip.active { background: #e6effc; border-color: var(--primary); color: var(--primary); font-weight: 600; }
@@ -508,7 +496,6 @@ app-home, app-tasks, app-members, app-settings, app-messages, app-help {
 :root[data-theme='dark'] .k-card,
 :root[data-theme='dark'] .task-completion-btn-undo,
 :root[data-theme='dark'] .subtask-item .task-completion-btn,
-:root[data-theme='dark'] .scope-pill.active,
 :root[data-theme='dark'] .member-chip,
 :root[data-theme='dark'] .calendar-grid-header,
 :root[data-theme='dark'] .calendar-cell,
@@ -533,7 +520,6 @@ app-home, app-tasks, app-members, app-settings, app-messages, app-help {
 :root[data-theme='dark'] .filter-btn:hover,
 :root[data-theme='dark'] .view-tabs button:hover,
 :root[data-theme='dark'] .view-tabs button.active,
-:root[data-theme='dark'] .scope-switcher,
 :root[data-theme='dark'] .cell-count,
 :root[data-theme='dark'] .assignee-badge,
 :root[data-theme='dark'] .dashboard-member-total { background: var(--control-muted); }

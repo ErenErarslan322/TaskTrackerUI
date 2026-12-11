@@ -10,7 +10,7 @@ import { session, task, team } from '../../../support/fixtures';
 
 it('includes completed subtasks in personal and team progress without changing task counts', () => {
   const selectedScope = signal('personal');
-  const visibleTasks = signal([
+  const tasks = [
     task({ id: 'personal', subTasks: [
       { id: 1, title: 'First', isCompleted: false },
       { id: 2, title: 'Second', isCompleted: false }
@@ -18,7 +18,8 @@ it('includes completed subtasks in personal and team progress without changing t
     task({ id: 'team-task', teamId: 'test-team', assignedTo: 'test-member', subTasks: [
       { id: 3, title: 'Team step', isCompleted: false }
     ] })
-  ]);
+  ];
+  const visibleTasks = signal<typeof tasks>([]);
   TestBed.configureTestingModule({
     imports: [DashboardComponent],
     providers: [
@@ -32,6 +33,12 @@ it('includes completed subtasks in personal and team progress without changing t
   const root = fixture.nativeElement as HTMLElement;
   const progress = () => root.querySelector('.dashboard-member-progress')!;
 
+  fixture.detectChanges();
+  expect(root.querySelector('.dashboard-member-card')).not.toBeNull();
+  expect(root.querySelector('.dashboard-member-total')?.textContent).toContain('0 görev');
+  expect(progress().querySelector('strong')?.textContent?.trim()).toBe('0%');
+
+  visibleTasks.set(tasks);
   fixture.detectChanges();
   expect(progress().querySelector('strong')?.textContent?.trim()).toBe('0%');
   expect(root.querySelector('.dashboard-member-total')?.textContent).toContain('1 görev');

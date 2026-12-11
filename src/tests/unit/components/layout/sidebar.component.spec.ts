@@ -25,6 +25,7 @@ it('renders one logo, displays unread chats and emits logout', () => {
   expect(root.querySelector('.logo-icon')?.getAttribute('aria-hidden')).toBe('true');
   expect(root.querySelector('a[href="/messages"]')).not.toBeNull();
   expect(root.querySelector('a[href="/tasks"]')).not.toBeNull();
+  expect(root.querySelector('a[href="/dashboard"]')).not.toBeNull();
   expect(root.querySelector('.nav-submenu')).toBeNull();
   expect(root.querySelector('.unread-badge')).toBeNull();
 
@@ -33,6 +34,41 @@ it('renders one logo, displays unread chats and emits logout', () => {
   expect(root.querySelector('.unread-badge')?.textContent?.trim()).toBe('2');
   root.querySelector<HTMLElement>('.sidebar-bottom .text-danger')!.click();
   expect(logout).toHaveBeenCalledOnce();
+});
+
+it('expands dashboard scopes and opens the selected team dashboard', async () => {
+  const selectedScope = signal('personal');
+  const myTeams = signal([team({ id: 'team-1', name: 'RustClan' })]);
+  TestBed.configureTestingModule({
+    imports: [SidebarComponent],
+    providers: [provideRouter([{ path: 'dashboard', component: SidebarComponent }, { path: 'tasks', component: SidebarComponent }]),
+      { provide: SignalrService, useValue: { totalUnreadCount: () => 0 } },
+      { provide: TeamService, useValue: { myTeams } },
+      { provide: TaskService, useValue: { selectedScope, setScope: (scope: string) => selectedScope.set(scope) } }]
+  });
+  const fixture = TestBed.createComponent(SidebarComponent);
+  const root = fixture.nativeElement as HTMLElement;
+  fixture.detectChanges();
+
+  const dashboardButton = root.querySelector<HTMLButtonElement>('[aria-controls="dashboard-scopes"]')!;
+  expect(root.querySelector('#dashboard-scopes')).toBeNull();
+  dashboardButton.click();
+  fixture.detectChanges();
+  expect(dashboardButton.getAttribute('aria-expanded')).toBe('true');
+  const links = root.querySelectorAll<HTMLAnchorElement>('#dashboard-scopes a');
+  expect([...links].map(link => link.textContent?.trim())).toEqual(['Kişisel', 'RustClan']);
+
+  links[1].click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(TestBed.inject(Router).url).toBe('/dashboard');
+  expect(selectedScope()).toBe('team-1');
+  expect(links[1].classList.contains('active')).toBe(true);
+
+  dashboardButton.click();
+  fixture.detectChanges();
+  expect(dashboardButton.getAttribute('aria-expanded')).toBe('false');
+  expect(root.querySelector('#dashboard-scopes')).toBeNull();
 });
 
 it('expands task scopes for team members and selects the clicked scope', async () => {

@@ -65,10 +65,6 @@ export class DashboardComponent {
     : this.memberStats();
 });
 
-  selectScope(scope: string): void {
-    this.taskService.setScope(scope);
-  }
-
   private countTasks(tasks: TaskItem[]) {
     return {
       total: tasks.length,
