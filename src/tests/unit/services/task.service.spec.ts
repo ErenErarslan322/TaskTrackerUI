@@ -253,6 +253,18 @@ describe('TaskService', () => {
     expect(tasks.canToggleComplete(task())).toBe(true);
   });
 
+  it('keeps a completed task locked after its due date', () => {
+    const completed = task({ isCompleted: true, dueDate: '2000-01-01' });
+    tasks.tasks.set([completed]);
+
+    expect(tasks.canToggleComplete(completed)).toBe(false);
+    tasks.toggleComplete(completed);
+
+    http.expectNone(`${apiUrl}/${completed.id}/completion`);
+    expect(tasks.doneTasks()).toEqual([completed]);
+    expect(tasks.failedTasks()).toEqual([]);
+  });
+
   it('deletes and refreshes only after the undo window closes', () => {
     vi.useFakeTimers();
     const item = task();

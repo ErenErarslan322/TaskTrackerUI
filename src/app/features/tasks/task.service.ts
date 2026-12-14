@@ -191,7 +191,9 @@ export class TaskService {
   }
 
   canToggleComplete(task: TaskItem): boolean {
-    return this.canComplete(task) && (task.isCompleted || (task.subTasks ?? []).every(subTask => subTask.isCompleted));
+    if (!this.canComplete(task)) return false;
+    if (task.isCompleted) return !this.isOverdue(task.dueDate);
+    return (task.subTasks ?? []).every(subTask => subTask.isCompleted);
   }
 
   canManageTask(task: TaskItem): boolean {
