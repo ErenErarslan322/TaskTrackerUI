@@ -1,4 +1,4 @@
-import { Component, effect, untracked } from '@angular/core';
+import { Component, HostListener, effect, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router } from '@angular/router';
 import { AuthService } from './features/auth/auth.service';
@@ -27,6 +27,7 @@ const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'tou
   templateUrl: './app.html'
 })
 export class AppComponent {
+  readonly sidebarOpen = signal(false);
   readonly showAuthLink = new URLSearchParams(window.location.search).has('verify') ||
     new URLSearchParams(window.location.search).has('reset');
   constructor(
@@ -115,6 +116,7 @@ export class AppComponent {
   }
 
   logout() {
+    this.sidebarOpen.set(false);
     const user = this.authService.currentUser();
     this.teamService.clearPreferredStatus();
     this.teamService.changeStatus('Çevrimdışı');
@@ -123,5 +125,10 @@ export class AppComponent {
     this.teamService.clearState();
     this.taskService.clearState();
     this.router.navigate(['/tasks']);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeSidebar() {
+    this.sidebarOpen.set(false);
   }
 }

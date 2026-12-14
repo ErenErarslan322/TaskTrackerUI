@@ -1,7 +1,7 @@
-<div class="page-content" style="display: flex; gap: 20px; height: calc(100vh - 80px);">
+<div class="page-content messages-layout">
 
   <!-- SOL: TAKIM ÜYELERİ LİSTESİ (OKUNMAMIŞLAR EN ÜSTTE) -->
-  <div style="width: 280px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border-color); padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;">
+  <div class="messages-list" style="background: var(--surface); border-radius: 12px; border: 1px solid var(--border-color); padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;">
     <h3 style="color: var(--text-main); font-size: 16px; margin-bottom: 8px;">Sohbetler</h3>
 
     <div *ngIf="sortedMembers().length === 0" role="status" style="color: var(--text-muted); font-size: 13px;">
@@ -31,7 +31,7 @@
   </div>
 
   <!-- SAĞ: SOHBET PENCERESİ -->
-  <div style="flex: 1; background: var(--surface); border-radius: 12px; border: 1px solid var(--border-color); display: flex; flex-direction: column; overflow: hidden;">
+  <div class="messages-chat" style="flex: 1; background: var(--surface); border-radius: 12px; border: 1px solid var(--border-color); display: flex; flex-direction: column; overflow: hidden;">
 
     <ng-container *ngIf="selectedUser(); else noSelection">
       <div style="padding: 16px 24px; border-bottom: 1px solid var(--border-color); font-weight: bold; color: var(--text-main);">

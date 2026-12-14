@@ -10,7 +10,7 @@ import { TaskService } from '../features/tasks/task.service';
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <aside class="sidebar" style="height: 100%;">
+    <aside class="sidebar" style="height: 100%;" (click)="onSidebarClick($event)">
       <a routerLink="/home" class="logo-container" aria-label="TaskTracker+ ana sayfa">
         <span class="logo-icon" aria-hidden="true"></span>
         <h2>TaskTracker<span>+</span></h2>
@@ -93,6 +93,7 @@ import { TaskService } from '../features/tasks/task.service';
 })
 export class SidebarComponent {
   @Output() logoutClick = new EventEmitter<void>();
+  @Output() navigationClick = new EventEmitter<void>();
   tasksExpanded = false;
   dashboardExpanded = false;
 
@@ -102,6 +103,10 @@ export class SidebarComponent {
 
   get isDashboardPage(): boolean {
     return this.router.url.split('?')[0] === '/dashboard';
+  }
+
+  onSidebarClick(event: MouseEvent) {
+    if ((event.target as Element).closest('a[routerLink]')) this.navigationClick.emit();
   }
 
   constructor(public signalrService: SignalrService, public teamService: TeamService, public taskService: TaskService, private router: Router) {}

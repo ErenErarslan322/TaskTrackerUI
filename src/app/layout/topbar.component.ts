@@ -1,4 +1,4 @@
-import { Component, computed, OnDestroy, signal } from '@angular/core';
+import { Component, computed, EventEmitter, Input, OnDestroy, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../features/auth/auth.service';
 import { PageSearchService } from '../core/search/page-search.service';
@@ -16,6 +16,9 @@ import { getPriorityClass, getPriorityLabel } from '../features/tasks/task-prior
   imports: [CommonModule],
   template: `
     <header class="topbar">
+      <button type="button" class="sidebar-toggle" [attr.aria-label]="menuOpen ? 'Menüyü kapat' : 'Menüyü aç'" aria-controls="app-sidebar" [attr.aria-expanded]="menuOpen" (click)="menuClick.emit()">
+        <span aria-hidden="true">☰</span>
+      </button>
       <div class="search-box" *ngIf="pageSearch.label() as label">
         <span class="search-icon" aria-hidden="true">🔍</span>
         <input
@@ -121,6 +124,8 @@ import { getPriorityClass, getPriorityLabel } from '../features/tasks/task-prior
   `
 })
 export class TopbarComponent implements OnDestroy {
+  @Input() menuOpen = false;
+  @Output() menuClick = new EventEmitter<void>();
   readonly getPriorityClass = getPriorityClass;
   readonly getPriorityLabel = getPriorityLabel;
   readonly upcomingTasksOpen = signal(false);

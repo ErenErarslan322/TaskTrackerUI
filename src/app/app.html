@@ -3,10 +3,11 @@
 
 <!-- ANA DASHBOARD EKRANI -->
 <div *ngIf="authService.isLoggedIn() && !showAuthLink" class="dashboard-container">
-  <app-sidebar (logoutClick)="logout()"></app-sidebar>
+  <button *ngIf="sidebarOpen()" type="button" class="sidebar-backdrop" aria-label="Menüyü kapat" (click)="sidebarOpen.set(false)"></button>
+  <app-sidebar id="app-sidebar" [class.sidebar-open]="sidebarOpen()" (navigationClick)="sidebarOpen.set(false)" (logoutClick)="logout()"></app-sidebar>
 
   <main class="main-content">
-    <app-topbar></app-topbar>
+    <app-topbar [menuOpen]="sidebarOpen()" (menuClick)="sidebarOpen.update(open => !open)"></app-topbar>
     <router-outlet></router-outlet>
   </main>
 </div>
