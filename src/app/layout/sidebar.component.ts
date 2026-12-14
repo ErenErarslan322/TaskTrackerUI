@@ -11,10 +11,10 @@ import { TaskService } from '../features/tasks/task.service';
   imports: [CommonModule, RouterModule],
   template: `
     <aside class="sidebar" style="height: 100%;">
-      <div class="logo-container">
+      <a routerLink="/home" class="logo-container" aria-label="TaskTracker+ ana sayfa">
         <span class="logo-icon" aria-hidden="true"></span>
         <h2>TaskTracker<span>+</span></h2>
-      </div>
+      </a>
       
       <nav class="nav-menu">
         <a routerLink="/home" routerLinkActive="active" class="nav-item">
